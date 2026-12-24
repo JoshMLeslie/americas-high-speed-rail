@@ -1,20 +1,9 @@
-'use strict';
+import type { LatLngLiteral } from 'leaflet';
 
-/**
- * @param {string} input
- * @returns {lat: number; lng: number;} | null
- */
-export function extractCoordFrom(input) {
-	console.log(input);
-	const regex = /(-?\d+\.\d+)(?:,\s)(-?\d+\.\d+)/;
-	const match = input.match(regex);
-	console.log(match);
-
-	if (match) {
-		const lat = parseFloat(match[1]);
-		const lng = parseFloat(match[2]);
-		return {lat, lng};
-	} else {
-		return null; // No coordinate pair found
-	}
-}
+/** Reads 'lat, lng' out of a string, or returns null if there is none. */
+export const extractCoordFrom = (input: string): LatLngLiteral | null => {
+	const match = input.match(/(-?\d+\.\d+)(?:,\s)(-?\d+\.\d+)/);
+	return match
+		? { lat: Number.parseFloat(match[1]), lng: Number.parseFloat(match[2]) }
+		: null;
+};

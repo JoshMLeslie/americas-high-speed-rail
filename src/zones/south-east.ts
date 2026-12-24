@@ -1,4 +1,6 @@
-const SOUTHEAST_STATES = [
+import type { Zone } from '../types';
+
+const SOUTHEAST_STATES: Zone = [
 	[
 		{city: 'Bristol', state: 'Tennessee', country: 'USA'},
 		{city: 'Knoxville', state: 'Tennessee', country: 'USA'},

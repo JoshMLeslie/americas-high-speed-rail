@@ -1,26 +1,26 @@
-/**
- * @typedef {Object} Bounds
- * @property {Function} getNorthWest
- * @property {Function} getNorthEast
- * @property {Function} getSouthEast
- * @property {Function} getSouthWest
- */
+import type L from 'leaflet';
 
-/**
- * @type {{ getBounds: Bounds }} el
- */
-export const getBoundsForBox = el => [
-	el.getBounds().getNorthWest(),
-	el.getBounds().getNorthEast(),
-	el.getBounds().getSouthEast(),
-	el.getBounds().getSouthWest(),
-];
+/** The first match for a selector the page always has. */
+export const query = <T extends Element = HTMLElement>(selector: string): T => {
+	const found = document.querySelector<T>(selector);
+	if (!found) throw new ReferenceError(`nothing matches '${selector}'`);
+	return found;
+};
 
-/**
- * @param {RequestInfo | URL} url
- * @param {RequestInit} [opts]
- * @see fetch
- * @returns {Promise<Object>}
- */
-export const fetchJSON = async (url, opts = {}) =>
-	fetch(url, opts).then(r => r.json());
+export const getBoundsForBox = (box: {
+	getBounds(): L.LatLngBounds;
+}): L.LatLng[] => {
+	const bounds = box.getBounds();
+	return [
+		bounds.getNorthWest(),
+		bounds.getNorthEast(),
+		bounds.getSouthEast(),
+		bounds.getSouthWest(),
+	];
+};
+
+export const fetchJSON = async <T>(url: string | URL): Promise<T> => {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`${response.status} from ${url}`);
+	return response.json() as Promise<T>;
+};

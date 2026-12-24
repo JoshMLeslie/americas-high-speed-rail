@@ -1,4 +1,6 @@
-const GREAT_LAKES_STATES = [
+import type { Zone } from '../types';
+
+const GREAT_LAKES_STATES: Zone = [
 	[
 		{city: 'Sudbury', state: 'Ontario', country: 'Canada'},
 		{city: 'Sault Ste. Marie', state: 'Ontario', country: 'Canada'},

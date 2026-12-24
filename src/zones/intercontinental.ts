@@ -1,4 +1,6 @@
-export default [
+import type { Zone } from '../types';
+
+const zone: Zone = [
 	// USA Start
 	[
 		{city: 'Anchorage', state: 'Alaska', country: 'USA'},
@@ -224,3 +226,5 @@ export default [
 		{city: 'Concepción', state: 'Chile', country: 'South America'},
 	],
 ];
+
+export default zone;

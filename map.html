@@ -9,8 +9,8 @@
 			type="image/x-icon"
 			href="./assets/img/icon/bullet-train.png"
 		/>
-		<link rel="stylesheet" href="./assets/css/style.css" />
-		<link rel="stylesheet" href="./assets/css/map-index.css" />
+		<link rel="stylesheet" href="./src/styles/style.css" />
+		<link rel="stylesheet" href="./src/styles/map-index.css" />
 	</head>
 
 	<body>
@@ -255,34 +255,7 @@
 				<strong>opened by typing a question mark.</strong>
 			</footer>
 		</dialog>
+
+		<script type="module" src="./src/main.ts"></script>
 	</body>
-
-	<!-- CDN modules -->
-	<!-- <script href="https://unpkg.com/workbox-build@7.1.1/build/index.js" type="module"></script> -->
-	<script
-		src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-		integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-		crossorigin=""
-	></script>
-	<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-	<script src="https://unpkg.com/leaflet-loading" type="module" defer></script>
-	<script type="module">
-		// the non-esm version uses 'require', so we need to import it differently
-		import concaveman from 'https://cdn.jsdelivr.net/npm/concaveman/+esm';
-		window.concaveman = concaveman;
-	</script>
-
-	<!-- local modules -->
-	<script
-		src="./leaftlet-extend/leaflet-path-drag.js"
-		type="module"
-		defer
-	></script>
-	<script src="./leaftlet-extend/leaflet-wasd.js" type="module" defer></script>
-	<script
-		src="./leaftlet-extend/leaflet-path-zoom.js"
-		type="module"
-		defer
-	></script>
-	<script src="./main.js" type="module" defer></script>
 </html>

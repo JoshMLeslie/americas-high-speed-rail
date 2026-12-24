@@ -1,86 +1,70 @@
-'use strict';
-/* global L:readonly */
+import L from 'leaflet';
+import { type Place, searchPlaces } from '../mapping/nominatim';
+import pingMarker from '../mapping/ping-marker';
+import { query } from '../util';
 
-import NominatimJS from '../mapping/nominatim.js';
-import pingMarker from '../mapping/ping-marker.js';
+export default function initAddressLookup(map: L.Map) {
+	const input = query<HTMLInputElement>('#lookup-location');
+	const popup = query('#popup-container');
 
-export default function initAddressLookup(map) {
-	let nominatim;
-	const nominatimMarker = async (search, results) => {
-		if (!search && !results) return;
-		let clearVal;
-		console.log(results);
+	const showPlaces = (places: Place[]) => {
+		const markers = places.map((place) => pingMarker(map, place));
+		map.fitBounds(L.featureGroup(markers).getBounds().pad(0.5));
+	};
+
+	const search = async () => {
+		if (!input.value) return;
 		try {
-			results ||= await nominatim.search({q: search});
-			if (results) {
-				clearVal = true;
-			}
-			if (results.length) {
-				const markers = results.map(r =>
-					pingMarker(map, r, {isJSON: true, flyTo: false})
-				);
-				const bounds = L.featureGroup(markers).getBounds().pad(0.5);
-				map.fitBounds(bounds);
+			const places = await searchPlaces(input.value);
+			input.value = '';
+			if (places.length) {
+				showPlaces(places);
 			} else {
 				alert('no results');
-				return;
 			}
 		} catch (e) {
 			console.warn(e);
 			alert(e);
 		}
-		return clearVal;
 	};
 
-	const locationInput = document.querySelector('#lookup-location');
-	locationInput.addEventListener('keydown', async e => {
-		if (!nominatim) {
-			nominatim = new NominatimJS();
-		}
-		if (e.code === 'Enter') {
-			if (await nominatimMarker(e.target.value)) {
-				e.target.value = '';
-			}
-		}
-	});
-	document.querySelector('#lookup-location-enter').onclick = async () => {
-		if (await nominatimMarker(locationInput.value)) {
-			locationInput.value = '';
-		}
-	};
-	document.querySelector('#lookup-location-clear').onclick = () => {
-		locationInput.value = '';
-	};
-	const popupContainer = document.querySelector('#popup-container');
-	document.querySelector('#lookup-location-list').onclick = async () => {
+	const listPlaces = async () => {
+		const search = input.value;
+		if (!search) return;
 		try {
-			const query = locationInput.value;
-			locationInput.value = 'Loading';
-			const results = await nominatim.search({q: query});
-			if (results) {
-				popupContainer.classList.toggle('hidden');
-				locationInput.value = 'Select an option';
-				const list = document.createElement('ul');
-				list.id = 'lookup-location-list-popup';
-				results.forEach(r => {
-					const li = document.createElement('li');
-					const btn = document.createElement('button');
-					btn.textContent = r.display_name;
-					btn.onclick = () => {
-						console.log(r);
-						nominatimMarker(null, [r]);
-						locationInput.value = '';
-						popupContainer.innerHTML = '';
-						popupContainer.classList.toggle('hidden');
-					};
-					li.appendChild(btn);
-					list.appendChild(li);
-				});
-				popupContainer.appendChild(list);
+			input.value = 'Loading';
+			const places = await searchPlaces(search);
+			input.value = 'Select an option';
+
+			const list = document.createElement('ul');
+			list.id = 'lookup-location-list-popup';
+			for (const place of places) {
+				const btn = document.createElement('button');
+				btn.textContent = place.name;
+				btn.onclick = () => {
+					showPlaces([place]);
+					input.value = '';
+					popup.replaceChildren();
+					popup.classList.add('hidden');
+				};
+				const li = document.createElement('li');
+				li.appendChild(btn);
+				list.appendChild(li);
 			}
+			popup.replaceChildren(list);
+			popup.classList.remove('hidden');
 		} catch (e) {
 			console.warn(e);
 			alert(e);
 		}
 	};
+
+	input.addEventListener('keydown', (e) => {
+		if (e.code === 'Enter') void search();
+	});
+	query('#lookup-location-enter').onclick = search;
+	query('#lookup-location-clear').onclick = () => {
+		input.value = '';
+	};
+	query('#lookup-location-list').onclick = listPlaces;
 }

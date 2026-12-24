@@ -1,4 +1,6 @@
-export default {
+import type { States } from '../types';
+
+const states: States = {
 	Argentina: {
 		'Buenos Aires': [-34.603722, -58.381592],
 		Córdoba: [-31.420083, -64.188776],
@@ -31,3 +33,5 @@ export default {
 		Trujillo: [-8.109052, -79.021534],
 	},
 };
+
+export default states;

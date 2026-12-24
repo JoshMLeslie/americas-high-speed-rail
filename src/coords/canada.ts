@@ -1,4 +1,6 @@
-export default {
+import type { States } from '../types';
+
+const states: States = {
 	Alberta: {
 		Calgary: [51.044733, -114.071883],
 		Edmonton: [53.546124, -113.493823],
@@ -36,3 +38,5 @@ export default {
 		Whitehorse: [60.7212, -135.0568],
 	},
 };
+
+export default states;

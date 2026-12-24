@@ -1,4 +1,6 @@
-export default {
+import type { States } from '../types';
+
+const states: States = {
 	Alabama: {
 		Birmingham: [33.5322, -86.803],
 		Huntsville: [34.7304, -86.5861],
@@ -267,3 +269,5 @@ export default {
 	},
 	Wyoming: {Cheyenne: [41.14, -104.8202]},
 };
+
+export default states;

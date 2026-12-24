@@ -1,4 +1,6 @@
-const NE = [
+import type { Zone } from '../types';
+
+const NE: Zone = [
 	[
 		{city: 'Woodstock', state: 'New Brunswick', country: 'Canada'},
 		{city: 'Houlton', state: 'Maine', country: 'USA'},

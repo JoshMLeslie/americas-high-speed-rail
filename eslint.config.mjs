@@ -1,15 +1,13 @@
-import globals from 'globals';
-import pluginJs from '@eslint/js';
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
 
-export default [
-	{languageOptions: {globals: globals.browser}},
-	pluginJs.configs.recommended,
+export default tseslint.config(
+	{ ignores: ['dist'] },
+	js.configs.recommended,
+	tseslint.configs.recommended,
 	{
 		rules: {
-			// note you must disable the base rule
-			// as it can report incorrect errors
-			'no-unused-vars': 'off',
-			'no-unused-vars': [
+			'@typescript-eslint/no-unused-vars': [
 				'warn',
 				{
 					argsIgnorePattern: '^_',
@@ -18,5 +16,5 @@ export default [
 				},
 			],
 		},
-	},
-];
+	}
+);

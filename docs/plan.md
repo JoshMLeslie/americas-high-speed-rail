@@ -84,6 +84,8 @@ It also lists segments that another path follows within 10% of the same length, 
 
 ### 1. Correct the live map (`hsr-fix`)
 
+Done 2026-12-24.
+
 These go into the existing JavaScript, so the live site is right before anything moves.
 
 - **Check (`hsr-check`):** first, before any data edit. The zone rules switch on with `hsr-six`.
@@ -95,10 +97,12 @@ These go into the existing JavaScript, so the live site is right before anything
 
 ### 2. Move to TypeScript with a build (`hsr-build`)
 
+Done 2026-12-24. The built site and the live one gave the same results for every control.
+
 1. Switch Pages to a GitHub Actions deploy that uploads today's files unchanged, and confirm the live site.
 2. Delete the unused modules (`hsr-dead`).
 3. On a branch, convert every script to strict TypeScript and build with Vite, with no change in behaviour:
-   - both `index.html` and `map.html` are entries, and `base` is the project path
+   - both `index.html` and `map.html` are entries, and `base` is relative
    - files fetched by path go in `public/`
    - Leaflet and its plugins become pinned packages, and the local plugins that expect a global `L` get one
 4. Merge once the built site passes a written parity list. The list covers the localhost branch in `init.js`, which starts at a different view and shows extra buttons.

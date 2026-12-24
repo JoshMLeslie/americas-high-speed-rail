@@ -1,14 +1,14 @@
-'use strict';
-
-import init from './assets/js/init.js';
+import './leaflet';
+import init from './init';
+import { query } from './util';
 
 const [map, mapHUD] = init();
 
-const resizeDiv = document.querySelector('#resize-divider');
-const mapCont = document.querySelector('#map-container');
-const hudMapCont = document.querySelector('#hud-map-container');
+const resizeDiv = query('#resize-divider');
+const mapCont = query('#map-container');
+const hudMapCont = query('#hud-map-container');
 
-resizeDiv.ondrag = ({offsetX}) => {
+resizeDiv.ondrag = ({ offsetX }) => {
 	// defend against last drag event having an errant offset
 	if (Math.abs(offsetX) > 50) return;
 	// defend against compressing the divs too small
@@ -21,9 +21,8 @@ resizeDiv.ondrag = ({offsetX}) => {
 	const max = document.body.clientWidth;
 	const maxDiff = max - mapCont.clientWidth - hudMapCont.clientWidth;
 	const halfMaxDiff = maxDiff / 2;
-	mapCont.style.width = mapCont.clientWidth + halfMaxDiff + offsetX + 'px';
-	hudMapCont.style.width =
-		hudMapCont.clientWidth + halfMaxDiff - offsetX + 'px';
+	mapCont.style.width = `${mapCont.clientWidth + halfMaxDiff + offsetX}px`;
+	hudMapCont.style.width = `${hudMapCont.clientWidth + halfMaxDiff - offsetX}px`;
 };
 resizeDiv.ondragend = () => {
 	setTimeout(() => {

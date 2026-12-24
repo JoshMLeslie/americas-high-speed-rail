@@ -1,4 +1,4 @@
-export default {
+const names: Record<string, string> = {
 	AL: 'Alabama',
 	AK: 'Alaska',
 	AZ: 'Arizona',
@@ -50,3 +50,5 @@ export default {
 	WI: 'Wisconsin',
 	WY: 'Wyoming',
 };
+
+export default names;

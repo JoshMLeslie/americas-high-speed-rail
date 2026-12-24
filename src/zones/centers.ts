@@ -1,3 +1,5 @@
+import type { Coord } from '../types';
+
 export default {
 	CANADA: [64.32, -96.0167],
 	MEXICO: [22.4247, -100.5981],
@@ -10,4 +12,4 @@ export default {
 	USA: [44.58207622, -103.461760283],
 	AMERICAS: [21.4225, -78.1372],
 	AMERICAS_ALT: [2.1089, -90.5161],
-};
+} satisfies Record<string, Coord>;

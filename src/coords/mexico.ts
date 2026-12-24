@@ -1,4 +1,6 @@
-export default {
+import type { States } from '../types';
+
+const states: States = {
 	'Baja California': {
 		Tijuana: [32.5149, -117.0382],
 		Mexicali: [32.6245, -115.4523],
@@ -40,3 +42,5 @@ export default {
 		Mérida: [20.96737, -89.592586],
 	},
 };
+
+export default states;

@@ -1,42 +1,41 @@
-/* global L:readonly */
+import L from 'leaflet';
+import { fetchJSON } from '../util';
+import { drawMarker } from './draw';
 
-import { fetchJSON } from '../util/index.js';
-import { drawMarker } from './draw.js';
+interface City {
+	city: string;
+	lat: number;
+	lon: number;
+}
 
-const showCityMarkerPos = (map, lat, lon, city) => (e) => {
-	const {lat: layerLat, lng: layerLon} = map.layerPointToLatLng(
-		L.point(e.layerPoint)
+/** Copies a line for the coordinate tables, using the clicked spot. */
+const copyCityPosition =
+	(map: L.Map, { city, lat, lon }: City) =>
+	(e: L.LeafletMouseEvent) => {
+		const clicked = map.layerPointToLatLng(e.layerPoint);
+
+		// sanity check on layer conversion
+		const useLat =
+			clicked.lat.toFixed(1) === lat.toFixed(1) ? clicked.lat.toFixed(4) : lat;
+		const useLon =
+			clicked.lng.toFixed(1) === lon.toFixed(1) ? clicked.lng.toFixed(4) : lon;
+
+		void navigator.clipboard.writeText(`'${city}': [${useLat},${useLon}],`);
+	};
+
+export default async function genMajorCityMarkers(
+	map: L.Map
+): Promise<L.MarkerClusterGroup> {
+	const cities = await fetchJSON<City[]>(
+		'./data/usa-most-pop-cities-2020.json'
 	);
-
-	// sanity check on layer conversion
-	const useLat =
-		layerLat.toFixed(1) == lat.toFixed(1) ? layerLat.toFixed(4) : lat;
-	const useLon =
-		layerLon.toFixed(1) == lon.toFixed(1) ? layerLon.toFixed(4) : lon;
-
-	const txt = `'${city}': [${[useLat, useLon]}],`;
-	console.log(txt);
-	navigator.clipboard.writeText(txt);
-};
-
-export default async function genMajorCityMarkers(map) {
-	/** @type {{lat: number; lon: number; city: string;}[]}} data */
-	const data = await fetchJSON(
-		'./assets/js/const/usa-most-pop-cities-2020.json'
-	);
-	if (!data || !data.length) {
-		throw ReferenceError('missing CSV data');
-	}
-	if (!map) {
-		throw ReferenceError("map is missing")
-	}
 	const clusterGroup = L.markerClusterGroup();
-	data.forEach(({lat, lon, city}) => {
-		const m = drawMarker(map, [lat, lon], city, {color: 'red'});
-		m.on('click', showCityMarkerPos(map, lat, lon, city));
-		clusterGroup.addLayer(m, {
-			maxClusterRadius: 40,
+	for (const city of cities) {
+		const marker = drawMarker(map, [city.lat, city.lon], city.city, {
+			color: 'red',
 		});
-	});
+		marker.on('click', copyCityPosition(map, city));
+		clusterGroup.addLayer(marker);
+	}
 	return clusterGroup;
 }

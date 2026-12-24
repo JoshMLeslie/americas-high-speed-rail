@@ -1,43 +1,58 @@
-'use strict';
+// Fills in county populations from the Census estimates in data-csv.
+// Run with: npm run add-census-pop
 
-import fs from 'fs';
-import ANSIStateToName from '../assets/js/ansi-state-to-name.mjs';
-import countyData from '../assets/js/geojson/us_county_data.mjs';
-import population from './parsed_county-pop-data.json' with {type: 'json'};
+import { readFileSync, writeFileSync } from 'node:fs';
+import type { FeatureCollection } from 'geojson';
+import XLSX from 'xlsx';
+import stateNames from './ansi-state-to-name';
 
-async function addPopulationToGeoJSONFile(inputFilePath, outputFilePath) {
-	try {
-		// Iterate until your eyes bleed
-		const feature = countyData.features.forEach(feature => {
-		const stateName = ANSIStateToName[Number(feature.properties.STATE)];
-		const stateData = population[stateName];
-		if (!stateData) return;
-		const countyData = Object.entries(stateData).find(([county, _]) => 
-			return county.toLowerCase().includes(feature.properties.NAME.toLowerCase())
-		);
-		if (countyData?.[1]) {
-			feature.properties.population = countyData[1];
-		}
-	})
+const POPULATION_FILE = new URL(
+	'../data-csv/co-est2023-pop.xlsx',
+	import.meta.url
+);
+const COUNTIES_FILE = new URL(
+	'../public/data/us_county_data_pop.json',
+	import.meta.url
+);
 
-		// Convert the updated GeoJSON object back to a string
-		const updatedGeoJSON = JSON.stringify(countyData, null, 2);
+/** Rows before the first county, and citations after the last. */
+const HEADER_ROWS = 4;
+const FOOTER_ROWS = 6;
 
-		// Write the updated GeoJSON data to the output file
-		fs.writeFile(outputFilePath, updatedGeoJSON, 'utf8', err => {
-			if (err) {
-				console.error('Error writing the file:', err);
-			} else {
-				console.log('File has been updated and saved to', outputFilePath);
-			}
-		});
-	} catch (err) {
-		console.error('Error parsing the GeoJSON data:', err);
+/** Population by state, then county. */
+const readPopulation = (): Record<string, Record<string, number>> => {
+	const { SheetNames, Sheets } = XLSX.read(readFileSync(POPULATION_FILE));
+	const rows = XLSX.utils.sheet_to_json<Record<string, string | number>>(
+		Sheets[SheetNames[0]]
+	);
+
+	const population: Record<string, Record<string, number>> = {};
+	for (const row of rows.slice(HEADER_ROWS, -FOOTER_ROWS)) {
+		const cells = Object.values(row);
+		// '.Autauga County, Alabama'
+		const place = String(cells[0]).slice(1);
+		const comma = place.lastIndexOf(',');
+		const state = place.slice(comma + 2);
+		(population[state] ??= {})[place.slice(0, comma)] = Number(cells.at(-1));
 	}
+	return population;
+};
+
+const population = readPopulation();
+const counties: FeatureCollection = JSON.parse(
+	readFileSync(COUNTIES_FILE, 'utf8')
+);
+let filled = 0;
+for (const { properties } of counties.features) {
+	if (!properties) continue;
+	const state = stateNames[Number(properties.STATE)];
+	const match = Object.entries(population[state] ?? {}).find(([county]) =>
+		county.toLowerCase().includes(properties.NAME.toLowerCase())
+	);
+	if (!match) continue;
+	properties.population = match[1];
+	filled++;
 }
 
-// Example usage
-const inputFilePath = 'assets/js/geojson/us_county_data.js';
-const outputFilePath = 'assets/js/geojson/us_county_data_pop.js';
-
-addPopulationToGeoJSONFile(inputFilePath, outputFilePath);
+writeFileSync(COUNTIES_FILE, JSON.stringify(counties, null, 2));
+console.log(`${filled} of ${counties.features.length} counties filled in`);

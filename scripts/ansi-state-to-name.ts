@@ -1,5 +1,5 @@
 // https://www.census.gov/library/reference/code-lists/ansi/ansi-codes-for-states.html
-export default {
+const names: Record<number, string> = {
 	1: 'Alabama',
 	2: 'Alaska',
 	4: 'Arizona',
@@ -58,3 +58,5 @@ export default {
 	74: 'U.S. Minor Outlying Islands',
 	78: 'U.S. Virgin Islands',
 };
+
+export default names;

@@ -1,13 +1,19 @@
-import canada from './coords/canada.js';
-import ca from './coords/central-america.js';
-import mexico from './coords/mexico.js';
-import sa from './coords/south-america.js';
-import usa from './coords/usa.js';
+import canada from './coords/canada';
+import centralAmerica from './coords/central-america';
+import mexico from './coords/mexico';
+import southAmerica from './coords/south-america';
+import usa from './coords/usa';
+import type { Coord, States, Stop } from './types';
 
-export default {
+const COORDS: Record<string, States> = {
 	Canada: canada,
 	Mexico: mexico,
 	USA: usa,
-	'South America': sa,
-	'Central America': ca,
+	'South America': southAmerica,
+	'Central America': centralAmerica,
 };
+
+export const coordOf = ({ country, state, city }: Stop): Coord | undefined =>
+	COORDS[country]?.[state]?.[city];
+
+export default COORDS;

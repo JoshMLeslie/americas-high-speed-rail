@@ -1,4 +1,6 @@
-export default {
+import type { States } from '../types';
+
+const states: States = {
 	Belize: {
 		'Belize City': [17.504566, -88.196213],
 	},
@@ -33,3 +35,5 @@ export default {
 		David: [8.433333, -82.433333],
 	},
 };
+
+export default states;

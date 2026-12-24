@@ -2,19 +2,17 @@
 // Exits 1 if anything fails, so a deploy can stop on it.
 
 import { readFileSync } from 'node:fs';
-import coords from '../assets/js/coords.js';
-import CENTRAL from '../assets/js/zones/central.js';
-import GREAT_LAKES from '../assets/js/zones/great-lakes.js';
-import INTERCONTINENTAL from '../assets/js/zones/intercontinental.js';
-import NORTH_EAST from '../assets/js/zones/north-east.js';
-import SOUTH_EAST from '../assets/js/zones/south-east.js';
-import WEST from '../assets/js/zones/west.js';
+import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
+import COORDS, { coordOf } from '../src/coords';
+import type { Coord, Stop, Zone } from '../src/types';
+import CENTRAL from '../src/zones/central';
+import GREAT_LAKES from '../src/zones/great-lakes';
+import INTERCONTINENTAL from '../src/zones/intercontinental';
+import NORTH_EAST from '../src/zones/north-east';
+import SOUTH_EAST from '../src/zones/south-east';
+import WEST from '../src/zones/west';
 
-/** @typedef {{city: string, state: string, country: string}} Stop */
-/** @typedef {[lat: number, lng: number]} Coord */
-
-/** @type {Record<string, Stop[][]>} */
-const ZONES = {
+const ZONES: Record<string, Zone> = {
 	central: CENTRAL,
 	'great-lakes': GREAT_LAKES,
 	intercontinental: INTERCONTINENTAL,
@@ -28,13 +26,12 @@ const SAME_PLACE_KM = 1;
 const SAME_NAME_KM = 25;
 const PARALLEL_RATIO = 1.1;
 
-/** @type {string[]} */
-const failures = [];
+const failures: string[] = [];
 
-const label = (/** @type {Stop} */ s) => `${s.city}, ${s.state}, ${s.country}`;
+const label = (s: Stop) => `${s.city}, ${s.state}, ${s.country}`;
 
-/** @returns {number} great-circle distance in km */
-const distance = (/** @type {Coord} */ a, /** @type {Coord} */ b) => {
+/** @returns great-circle distance in km */
+const distance = (a: Coord, b: Coord): number => {
 	const rad = Math.PI / 180;
 	const h =
 		Math.sin(((b[0] - a[0]) * rad) / 2) ** 2 +
@@ -45,9 +42,8 @@ const distance = (/** @type {Coord} */ a, /** @type {Coord} */ b) => {
 };
 
 // Every stop in the coordinate tables, routed or not.
-/** @type {{stop: Stop, at: Coord}[]} */
-const stops = [];
-for (const [country, states] of Object.entries(coords)) {
+const stops: { stop: Stop; at: Coord }[] = [];
+for (const [country, states] of Object.entries(COORDS)) {
 	for (const [state, cities] of Object.entries(states)) {
 		for (const [city, at] of Object.entries(cities)) {
 			if (city !== '_CENTER') stops.push({ stop: { city, state, country }, at });
@@ -68,8 +64,7 @@ for (let i = 0; i < stops.length; i++) {
 }
 
 // A stop inside another state's boundary is filed under the wrong one.
-/** @param {Coord} at @param {number[][]} ring - [lng, lat] pairs */
-const inRing = ([lat, lng], ring) => {
+const inRing = ([lat, lng]: Coord, ring: Position[]) => {
 	let inside = false;
 	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
 		const [xi, yi] = ring[i];
@@ -80,31 +75,23 @@ const inRing = ([lat, lng], ring) => {
 	return inside;
 };
 /** Names the boundary files use that the map does not. */
-const BOUNDARY_NAMES = {
+const BOUNDARY_NAMES: Record<string, string> = {
 	DistritoFederal: 'Mexico City',
 	México: 'State of Mexico',
 };
-/** @param {string} name - boundary files drop spaces and some accents */
-const plain = (name) =>
+/** Boundary files drop spaces and some accents. */
+const plain = (name: string) =>
 	name
 		.normalize('NFD')
 		.replace(/[^A-Za-z]/g, '')
 		.toLowerCase();
 
-for (const [country, file] of Object.entries({
-	Canada: 'canada',
-	Mexico: 'mexico',
-	USA: 'usa',
-})) {
-	const { features } = JSON.parse(
-		readFileSync(
-			new URL(
-				`../assets/js/geojson/${file}-state-bounds_1.json`,
-				import.meta.url
-			),
-			'utf8'
-		)
-	);
+for (const country of ['Canada', 'Mexico', 'USA']) {
+	const file = `../public/data/${country.toLowerCase()}-state-bounds_1.json`;
+	const { features }: {
+		features: Feature<Polygon | MultiPolygon, { NAME_1: string }>[];
+	} = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+
 	for (const { stop, at } of stops.filter((s) => s.stop.country === country)) {
 		const home = features.find(({ geometry }) => {
 			const polygons =
@@ -126,30 +113,30 @@ for (const [country, file] of Object.entries({
 }
 
 // Routes.
-/** @type {Map<string, {a: string, b: string, km: number}>} */
-const segments = new Map();
+const segments = new Map<string, { a: string; b: string; km: number }>();
 for (const [zone, routes] of Object.entries(ZONES)) {
 	for (const route of routes) {
 		if (route.length < 2) failures.push(`route with one stop: ${zone}`);
-		const found = route.map((s) => {
-			const at = coords[s.country]?.[s.state]?.[s.city];
-			if (!at) failures.push(`no coordinates: ${label(s)} (${zone})`);
-			return at;
-		});
+		for (const stop of route) {
+			if (!coordOf(stop)) {
+				failures.push(`no coordinates: ${label(stop)} (${zone})`);
+			}
+		}
 		for (let i = 1; i < route.length; i++) {
-			if (!found[i - 1] || !found[i]) continue;
+			const from = coordOf(route[i - 1]);
+			const to = coordOf(route[i]);
+			if (!from || !to) continue;
 			const [a, b] = [label(route[i - 1]), label(route[i])];
 			segments.set([a, b].sort().join(' | '), {
 				a,
 				b,
-				km: distance(found[i - 1], found[i]),
+				km: distance(from, to),
 			});
 		}
 	}
 }
 
-/** @type {Map<string, {to: string, km: number}[]>} */
-const neighbours = new Map();
+const neighbours = new Map<string, { to: string; km: number }[]>();
 for (const { a, b, km } of segments.values()) {
 	for (const [from, to] of [
 		[a, b],
@@ -159,24 +146,24 @@ for (const { a, b, km } of segments.values()) {
 	}
 }
 
-/**
- * Shortest distances from one stop, leaving out its direct segment to `skip`.
- * @param {string} start @param {string} [skip]
- */
-const reach = (start, skip) => {
+/** Shortest distances from one stop, leaving out its own segment to `skip`. */
+const reach = (start: string, skip?: string): Map<string, number> => {
 	const best = new Map([[start, 0]]);
-	const done = new Set();
+	const done = new Set<string>();
 	for (;;) {
-		let next;
-		for (const [stop, km] of best) {
-			if (!done.has(stop) && (!next || km < best.get(next))) next = stop;
-		}
+		const next = [...best]
+			.filter(([stop]) => !done.has(stop))
+			.reduce<[string, number] | null>(
+				(nearest, entry) =>
+					!nearest || entry[1] < nearest[1] ? entry : nearest,
+				null
+			);
 		if (!next) return best;
-		done.add(next);
-		for (const { to, km } of neighbours.get(next) ?? []) {
-			if (next === start && to === skip) continue;
-			const total = best.get(next) + km;
-			if (total < (best.get(to) ?? Infinity)) best.set(to, total);
+		const [stop, soFar] = next;
+		done.add(stop);
+		for (const { to, km } of neighbours.get(stop) ?? []) {
+			if (stop === start && to === skip) continue;
+			if (soFar + km < (best.get(to) ?? Infinity)) best.set(to, soFar + km);
 		}
 	}
 };

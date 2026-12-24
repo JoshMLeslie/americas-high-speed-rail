@@ -1,74 +1,37 @@
-'use strict';
-/* global L:readonly */
+import type { GeoJsonObject } from 'geojson';
+import L from 'leaflet';
+import { bindRegionButtonsToMap, setupBoundaryButtons } from './bind-btns';
+import { INIT_ZOOM_LEVEL, ZOOM_LEVEL } from './const';
+import abbreviatedStateNames from './const/abbreviated-state-names';
+import abbreviatedStateToName from './const/abbreviated-state-to-name';
+import COORDS from './coords';
+import genCountyHeatmap from './county-heatmap';
+import { drawRegion, initSoftRegionActors } from './draw-region';
+import { eHIDE_CITY_LABELS, eSHOW_CITY_LABELS } from './events';
+import initAddressLookup from './interactions/address-lookup';
+import initPingCoord from './interactions/ping-coord';
+import type { PathZoomEvent } from './leaflet/path-zoom';
+import genMajorCityMarkers from './mapping/major-city-markers';
+import { fetchJSON, getBoundsForBox, query } from './util';
+import CENTERS from './zones/centers';
+import ZONE_NE from './zones/north-east';
 
-import { bindRegionButtonsToMap, setupBoundaryButtons } from './bind-btns.js';
-import {
-	INIT_ZOOM_LEVEL,
-	ZOOM_LEVEL
-} from './const/index.js';
-import abbreviatedStateNames from './const/usa-states/abbreviated-state-names.mjs';
-import abbreviatedStateToName from './const/usa-states/abbreviated-state-to-name.mjs';
-import coords from './coords.js';
-import genCountyHeatmap from './county-heatmap.js';
-import { drawRegion, initSoftRegionActors } from './draw-region.js';
-import { eHIDE_CITY_LABELS, eSHOW_CITY_LABELS } from './events.js';
-import initAddressLookup from './interactions/address-lookup.js';
-import initPingCoord from './interactions/ping-coord.js';
-import genMajorCityMarkers from './mapping/major-city-markers.js';
-import cloneLayer from './util/clone-layer.js';
-import { fetchJSON, getBoundsForBox } from './util/index.js';
-import CENTERS from './zones/centers.js';
-import ZONE_NE from './zones/north-east.js';
-
-const simpleDataCache = {
-	majorCities: null,
-	countyHeatmap: null,
+const resetMapHUDZoom = (mapHUD: L.Map) => {
+	const { height, width } = mapHUD.getContainer().getBoundingClientRect();
+	mapHUD.setZoom(height <= 300 || width <= 300 ? 1 : 2);
 };
 
-const resetMapHUDZoom = (mapHUD) => {
-	/** @type {DOMRect} */
-	const mapHudBounds = mapHUD.getContainer().getBoundingClientRect();
-	if (mapHudBounds.height <= 300 || mapHudBounds.width <= 300) {
-		mapHUD.setZoom(1);
-	} else {
-		mapHUD.setZoom(2);
-	}
-};
-
-/**
- * @returns {[L.Map, L.Map]} - base map and HUD map
- */
-const initMaps = () => {
+/** @returns the main map and the small overview map */
+const initMaps = (): [L.Map, L.Map] => {
 	const isProd = !/localhost|127.0.0.1/.test(location.href);
-	document.querySelector('body').classList.add(isProd ? 'prod' : 'dev');
+	document.body.classList.add(isProd ? 'prod' : 'dev');
 
-	/** @type {L.Map} */
-	let map;
-	const mapOpts = {
+	const map = L.map('map', {
+		center: isProd ? CENTERS.AMERICAS : CENTERS.NA,
+		zoom: isProd ? INIT_ZOOM_LEVEL : ZOOM_LEVEL.country,
 		wasdKeyboard: true,
 		loadingControl: true,
-	};
-	if (isProd) {
-		map = L.map('map', {
-			center: CENTERS.AMERICAS,
-			zoom: INIT_ZOOM_LEVEL,
-			...mapOpts,
-		});
-	} else {
-		map = L.map('map', {
-			center: CENTERS.NA,
-			zoom: ZOOM_LEVEL.country,
-			...mapOpts,
-		});
-	}
-
-	// 	let lastZoom = INIT_ZOOM_LEVEL;
-	// 	map.on('zoomend', (e) => {
-	// 		// TODO route specificity relative to zoom level alike ClusterMarkers
-	// 		const newZoom = e.target.getZoom()
-	// 		const zoomDiff = newZoom - lastZoom;
-	// 		console.log(e, lastZoom, newZoom, zoomDiff)
-	// })
+	});
 
 	const mapHUD = L.map('hud-map', {
 		keyboard: false,
@@ -76,12 +39,10 @@ const initMaps = () => {
 		zoom: 2,
 		// NO ZOOM! ONLY LOOK!
 		zoomControl: false,
-		interactive: false,
 		doubleClickZoom: false,
 		dragging: false,
 		boxZoom: false,
 		scrollWheelZoom: false,
-		tap: false,
 		touchZoom: false,
 	});
 
@@ -94,92 +55,66 @@ const initMaps = () => {
 };
 
 const initSupportDialog = () => {
-	const helpDialog = document.querySelector('dialog#support-dialog');
-	document.addEventListener('keydown', ({key}) => {
-		if (key === '?') {
-			helpDialog.showModal();
-		}
+	const dialog = query<HTMLDialogElement>('dialog#support-dialog');
+	document.addEventListener('keydown', ({ key }) => {
+		if (key === '?' && !dialog.open) dialog.showModal();
 	});
-	document
-		.querySelector('#support-dialog-open')
-		.addEventListener('click', () => {
-			helpDialog.showModal();
-		});
-	helpDialog.addEventListener('click', ({ctrlKey}) => {
-		if (ctrlKey) {
-			helpDialog.close();
-		}
+	query('#support-dialog-open').onclick = () => dialog.showModal();
+	query('#support-dialog-close').onclick = () => dialog.close();
+	dialog.addEventListener('click', ({ ctrlKey }) => {
+		if (ctrlKey) dialog.close();
 	});
-	document
-		.querySelector('#support-dialog-close')
-		.addEventListener('click', () => {
-			helpDialog.close();
-		});
-	// support dialog tab actions
-	const supportDialogActions = document.querySelector(
-		'#support-dialog_header_actions'
+
+	const tabs = document.querySelectorAll<HTMLElement>(
+		'#support-dialog_header_actions > *'
 	);
-	const supportDialogContent = document.querySelectorAll(
+	const contents = document.querySelectorAll<HTMLElement>(
 		'.support-dialog-content'
 	);
-	for (const action of supportDialogActions.children) {
-		const tab = action.getAttribute('data-tab');
-		action.onclick = () => {
-			for (const action of supportDialogActions.children) {
-				action.classList.remove('active');
-			}
-			action.classList.add('active');
-			for (const content of supportDialogContent) {
-				if (content.getAttribute('data-for-tab') === tab) {
-					content.classList.remove('hidden');
-				} else {
-					content.classList.add('hidden');
-				}
+	for (const tab of tabs) {
+		tab.onclick = () => {
+			for (const other of tabs) other.classList.toggle('active', other === tab);
+			for (const content of contents) {
+				content.classList.toggle(
+					'hidden',
+					content.dataset.forTab !== tab.dataset.tab
+				);
 			}
 		};
 	}
 };
 
 /** data from https://gadm.org/download_country.html */
-const loadGeojsonBounds = (country) => async (useLayer) => {
-	const path = `./assets/js/geojson/${country}-state-bounds_${useLayer}.json`;
-	return fetchJSON(path)
-		.then((d) =>
-			L.geoJson(d, {
-				style: () => ({opacity: 0.5, weight: 2, fill: false}),
-			})
+const initBoundaryButtons = (map: L.Map) => {
+	setupBoundaryButtons(map, async (country, resolution) =>
+		L.geoJson(
+			await fetchJSON<GeoJsonObject>(
+				`./data/${country}-state-bounds_${resolution}.json`
+			),
+			{ style: { opacity: 0.5, weight: 2, fill: false } }
 		)
-		.catch((e) => console.warn(e));
+	);
 };
-function initBoundaryButtons(map) {
-	setupBoundaryButtons(map, {
-		getCanada: loadGeojsonBounds('canada'),
-		getUSA: loadGeojsonBounds('usa'),
-		getMexico: loadGeojsonBounds('mexico'),
-	});
-}
 
-const initMapHUDViewbox = (map, mapHUD) => {
-	const viewBox = L.rectangle(getBoundsForBox(map), {
-		interactive: true,
+/** Marks on the overview what the main map shows. Drag or scroll to move it. */
+const initMapHUDViewbox = (map: L.Map, mapHUD: L.Map) => {
+	const viewBox = L.rectangle(map.getBounds(), {
 		draggable: true,
 		zoomable: true,
-		asDelta: false,
 		zoom: INIT_ZOOM_LEVEL,
 	});
 	const viewBoxBackground = L.polygon(
 		[getBoundsForBox(mapHUD), getBoundsForBox(viewBox)],
-		{color: '#000000', className: 'no-click'}
+		{ color: '#000000', className: 'no-click' }
 	);
 	viewBoxBackground.addTo(mapHUD);
 	viewBox.addTo(mapHUD);
 
-	viewBox.on('dragend', (v) => {
-		const draggedTo = v.target.getCenter();
-		map.setView(draggedTo);
+	viewBox.on('dragend', () => {
+		map.setView(viewBox.getCenter());
 	});
-	viewBox.on('zoom', (v) => {
-		map.setZoom(v.zoom);
+	viewBox.on('zoom', (e) => {
+		map.setZoom((e as PathZoomEvent).zoom);
 	});
 
 	const drawViewBox = () => {
@@ -191,278 +126,169 @@ const initMapHUDViewbox = (map, mapHUD) => {
 	map.on('moveend', drawViewBox);
 	map.on('zoomend', drawViewBox);
 
-	mapHUD.on('resize', (e) => {
-		resetMapHUDZoom(e.sourceTarget);
+	mapHUD.on('resize', () => {
+		resetMapHUDZoom(mapHUD);
 		setTimeout(drawViewBox);
 	});
 };
 
-let distancePointers = [];
-let lastMeasurementLine = null;
-const cleanupMeasurement = () => {
-	if (lastMeasurementLine) {
-		lastMeasurementLine.remove();
-		lastMeasurementLine = null;
-	}
-	if (distancePointers) {
-		distancePointers.forEach((dp) => dp.remove());
-		distancePointers = [];
-	}
-};
-const measurePointToPoint = (map, useLatLng) => {
-	let content;
-	if (distancePointers.length === 2) {
-		cleanupMeasurement();
-	}
-	distancePointers.push(L.circleMarker(useLatLng, {radius: 10}).addTo(map));
+/** Measures between two points, chosen one at a time. */
+const initMeasurement = (map: L.Map) => {
+	let points: L.CircleMarker[] = [];
+	let line: L.Polyline | null = null;
 
-	if (distancePointers.length === 2) {
-		let distance = useLatLng.distanceTo(distancePointers[0].getLatLng());
-		let unit = 'meters';
-		if (distance >= 10000) {
-			distance /= 1000;
-			unit = 'km';
-		}
-		content = `Distance: ${distance.toFixed(2)} ${unit}`;
-		lastMeasurementLine = L.polyline(
-			[distancePointers[0].getLatLng(), useLatLng],
-			{color: 'red'}
-		).addTo(map);
-	} else {
-		content = 'Select second point';
-	}
-	return content;
+	const clear = () => {
+		line?.remove();
+		line = null;
+		for (const point of points) point.remove();
+		points = [];
+	};
+
+	/** @returns what to tell the user */
+	const addPoint = (latLng: L.LatLng): string => {
+		if (points.length === 2) clear();
+		points.push(L.circleMarker(latLng, { radius: 10 }).addTo(map));
+		if (points.length < 2) return 'Select second point';
+
+		const start = points[0].getLatLng();
+		line = L.polyline([start, latLng], { color: 'red' }).addTo(map);
+		const meters = latLng.distanceTo(start);
+		return meters >= 10000
+			? `Distance: ${(meters / 1000).toFixed(2)} km`
+			: `Distance: ${meters.toFixed(2)} meters`;
+	};
+
+	return { addPoint, clear };
 };
+
 /** open LatLng popup on rightclick.
  * +shift => center of map / view
  * +alt => measure
  * +ctrl => copy latlng to clipboard
  */
-const configContextMenu = (map) => {
-	map.on('click', () => {
-		cleanupMeasurement();
-	});
-	map.on('contextmenu', ({latlng, originalEvent}) => {
+const configContextMenu = (map: L.Map) => {
+	const measurement = initMeasurement(map);
+	map.on('click', measurement.clear);
+	map.on('contextmenu', ({ latlng, originalEvent }) => {
 		originalEvent.preventDefault();
-		let useLatLng = latlng;
-		/** @type {string} */
-		let content;
+		const { altKey, ctrlKey, shiftKey } = originalEvent;
+		const useLatLng = shiftKey ? map.getCenter() : latlng;
+		const content = altKey
+			? measurement.addPoint(useLatLng)
+			: `${useLatLng.lat.toFixed(4)}, ${useLatLng.lng.toFixed(4)}`;
 
-		if (originalEvent.shiftKey) {
-			useLatLng = map.getCenter();
+		if (ctrlKey) {
+			// the raw distance, or the point as '[lat, lng],'
+			const copy = altKey ? content.match(/\d+\.\d+/)?.[0] : `[${content}],`;
+			if (copy) void navigator.clipboard.writeText(copy);
 		}
-
-		if (originalEvent.altKey) {
-			content = measurePointToPoint(map, useLatLng);
-		} else {
-			content = `${useLatLng.lat.toFixed(4)}, ${useLatLng.lng.toFixed(4)}`;
-		}
-
-		// copy to clipboard handling
-		if (originalEvent.ctrlKey && originalEvent.altKey) {
-			// copy raw distance value
-			navigator.clipboard.writeText(`${content.match(/\d+.\d+/)[0]}`);
-		} else if (originalEvent.ctrlKey) {
-			// copy latlng to clipboard as '[lat, lng]'
-			navigator.clipboard.writeText(`[${content}],`);
-		}
-		if (content) {
-			L.popup({content}).setLatLng(useLatLng).openOn(map);
-		}
+		L.popup({ content }).setLatLng(useLatLng).openOn(map);
 	});
 };
 
-/** add Earth images from OSM */
-const topoURL = 'https://opentopomap.org/{z}/{x}/{y}.png';
-const osmUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const addOSMTiles = (map, mapHUD) => {
-	const layerOpts = {
-		maxZoom: 10,
-	};
-	const mapTile = L.tileLayer(osmUrl, {
-		...layerOpts,
-		className: 'osm-tile',
-		attribution:
-			'&copy; <a href="http://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
-	});
-	mapTile.on('loaderror', console.warn);
-
-	const topoTile = L.tileLayer(topoURL, {
-		...layerOpts,
-		className: 'topo-tile',
-		attribution:
-			'<a href="https://opentopomap.org">OpenTopoMap</a>, &copy; <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>',
-	});
-	topoTile.on('loaderror', console.warn);
-
-	// NB baseLayers[keys] are used for UI, unfortunately
-	const baseLayers = {
-		'Map Tile': mapTile,
-		Topographic: topoTile,
-	};
-	const clonedLayers = {
-		'osm-tile': cloneLayer(mapTile),
-		'topo-tile': cloneLayer(topoTile),
-	};
-	mapTile.addTo(map);
-	clonedLayers['osm-tile'].addTo(mapHUD);
-
-	const layerControl = L.control.layers(baseLayers, {});
-	layerControl.addTo(map);
-	map.on('layerremove', ({layer}) => {
-		if (clonedLayers[layer.options.className]) {
-			clonedLayers[layer.options.className].remove();
-		}
-	});
-	map.on('layeradd', ({layer}) => {
-		if (clonedLayers[layer.options.className]) {
-			clonedLayers[layer.options.className].addTo(mapHUD);
-		}
-	});
+/** NB the names are used for UI, unfortunately */
+const BASE_LAYERS: Record<string, [url: string, attribution: string]> = {
+	'Map Tile': [
+		'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+		'&copy; <a href="http://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+	],
+	Topographic: [
+		'https://opentopomap.org/{z}/{x}/{y}.png',
+		'<a href="https://opentopomap.org">OpenTopoMap</a>, &copy; <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>',
+	],
 };
 
-// /** add layers */
-// const addLayerControl = map => {};
+/** Adds the base layers, with the overview following the main map's choice. */
+const addBaseLayers = (map: L.Map, mapHUD: L.Map) => {
+	const layers: Record<string, L.TileLayer> = {};
+	/** The overview's copy of each layer on the main map. */
+	const copies = new Map<L.Layer, L.TileLayer>();
+	for (const [name, [url, attribution]] of Object.entries(BASE_LAYERS)) {
+		const tiles = () => L.tileLayer(url, { attribution, maxZoom: 10 });
+		layers[name] = tiles();
+		copies.set(layers[name], tiles());
+	}
 
-function bindCityLabelEvents() {
-	// city labels show/hide
-	document.querySelector('#show-city-labels').onclick = () => {
+	map.on('layerremove', ({ layer }) => {
+		copies.get(layer)?.remove();
+	});
+	map.on('layeradd', ({ layer }) => {
+		copies.get(layer)?.addTo(mapHUD);
+	});
+	layers['Map Tile'].addTo(map);
+	L.control.layers(layers).addTo(map);
+};
+
+const bindCityLabelEvents = () => {
+	query('#show-city-labels').onclick = () => {
 		document.dispatchEvent(eSHOW_CITY_LABELS);
 	};
-	document.querySelector('#hide-city-labels').onclick = () => {
+	query('#hide-city-labels').onclick = () => {
 		document.dispatchEvent(eHIDE_CITY_LABELS);
 	};
-}
+};
 
-function initMajorCities(map) {
-	const toggleMajorCities = async () => {
-		if (!simpleDataCache.majorCities) {
-			simpleDataCache.majorCities = await genMajorCityMarkers(map);
-		}
-		const {majorCities} = simpleDataCache;
-		if (map.hasLayer(majorCities)) {
-			map.removeLayer(majorCities);
-			console.log('remove major cities');
+/** Loads a layer the first time its button is pressed, then toggles it. */
+const bindLayerToggle = (
+	map: L.Map,
+	selector: string,
+	load: () => Promise<L.Layer>
+) => {
+	let layer: Promise<L.Layer> | undefined;
+	query(selector).onclick = async () => {
+		const loaded = await (layer ??= load());
+		if (map.hasLayer(loaded)) {
+			map.removeLayer(loaded);
 		} else {
-			map.addLayer(majorCities);
-			console.log('add major cities');
+			map.addLayer(loaded);
 		}
 	};
-	document.querySelector('#highest-pop-cities').onclick = toggleMajorCities;
-}
+};
 
-function initCountyHeatmap(map) {
-	const toggleCountyHeatmap = async () => {
-		if (!simpleDataCache.countyHeatmap) {
-			simpleDataCache.countyHeatmap = await genCountyHeatmap();
-		}
-		const {countyHeatmap} = simpleDataCache;
-		if (map.hasLayer(countyHeatmap)) {
-			map.removeLayer(countyHeatmap);
-			console.log('remove us county heatmap');
-		} else {
-			map.addLayer(countyHeatmap);
-			console.log('add us county heatmap');
-		}
-	};
-	document.querySelector('#county-heatmap').onclick = toggleCountyHeatmap;
-}
+const initStateRoutes = (map: L.Map) => {
+	const stateSelector = query<HTMLSelectElement>('#state-route-selector');
+	for (const name of abbreviatedStateNames) {
+		stateSelector.add(new Option(name, name));
+	}
+	stateSelector.value = 'PA';
 
-/**
- * @param {string[]} states
- */
-function setStateSelector(states) {
-	const stateSelector = document.querySelector('#state-route-selector');
-	stateSelector.innerHTML = '';
-
-	states.forEach((name) => {
-		const option = document.createElement('option');
-		option.value = name;
-		option.textContent = name;
-		stateSelector.appendChild(option);
-	});
-}
-function initStateRoutes(map) {
-	const stateSelector = document.querySelector('#state-route-selector');
-	const countrySelector = document.querySelector('#country-route-selector');
-	const stateSelectorEnter = document.querySelector('#state-route-show');
-
-	// init values / html
-	let selectedStateAbrv = 'PA';
-	let selectedCountry = 'USA';
-	setStateSelector(abbreviatedStateNames);
-	stateSelector.value = selectedStateAbrv;
-
-	countrySelector.addEventListener('change', (e) => {
-		selectedCountry = e.target.value;
-		switch (selectedCountry) {
-			case 'USA':
-				setStateSelector(abbreviatedStateNames);
-				break;
-		}
-	});
-	stateSelector.addEventListener('change', (e) => {
-		selectedStateAbrv = e.target.value;
-	});
-
-	stateSelectorEnter.onclick = () => {
-		const selectedStateName = abbreviatedStateToName[selectedStateAbrv];
-		let stateZone;
-		if (
-			selectedCountry === 'USA' &&
-			['CT', 'PA', 'NY'].includes(selectedStateAbrv)
-		) {
-			stateZone = ZONE_NE.filter((route) =>
-				route.some((el) => el.state === selectedStateName)
-			);
-			console.log(stateZone);
-		} else {
-			alert(
-				'todo: specific route for: ' + selectedCountry + ',' + selectedStateAbrv
-			);
+	query('#state-route-show').onclick = () => {
+		const abbreviation = stateSelector.value;
+		if (!['CT', 'PA', 'NY'].includes(abbreviation)) {
+			alert(`todo: specific route for: USA,${abbreviation}`);
 			return;
 		}
-		drawRegion(
-			map,
-			selectedStateName,
-			coords[selectedCountry][selectedStateName]._CENTER,
-			{zone: stateZone}
-		);
+		const state = abbreviatedStateToName[abbreviation];
+		drawRegion(map, state, COORDS.USA[state]._CENTER, {
+			zone: ZONE_NE.filter((route) => route.some((stop) => stop.state === state)),
+		});
 	};
-}
+};
 
-function bindHomeIcon() {
-	document.querySelector('#home-icon').onclick = () => {
+const bindHomeIcon = () => {
+	query('#home-icon').onclick = () => {
 		window.location.href = './index.html';
 	};
-}
+};
 
-function initSupportFunctions(map) {
+/** @returns the main map and the small overview map */
+export default function init(): [L.Map, L.Map] {
+	const [map, mapHUD] = initMaps();
+	initMapHUDViewbox(map, mapHUD);
+	addBaseLayers(map, mapHUD);
+	configContextMenu(map);
+
 	bindCityLabelEvents();
 	bindHomeIcon();
 	bindRegionButtonsToMap(map);
+	bindLayerToggle(map, '#county-heatmap', genCountyHeatmap);
+	bindLayerToggle(map, '#highest-pop-cities', () => genMajorCityMarkers(map));
 	initAddressLookup(map);
 	initBoundaryButtons(map);
-	initCountyHeatmap(map);
-	initMajorCities(map);
 	initPingCoord(map);
 	initSoftRegionActors(map);
 	initStateRoutes(map);
 	initSupportDialog();
-	// addLayerControl(map);
-}
-
-/**
- * main init function
- * @returns {[L.Map, L.Map]} map
- * */
-export default function () {
-	const [map, mapHUD] = initMaps();
-	initMapHUDViewbox(map, mapHUD);
-	addOSMTiles(map, mapHUD);
-	configContextMenu(map);
-
-	initSupportFunctions(map);
 
 	return [map, mapHUD];
 }
