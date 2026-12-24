@@ -38,21 +38,11 @@ const removeSoftRegionCheckboxListener = (elID) => {
 export const initSoftRegionActors = (map) => {
 	document.addEventListener(SHOW_SOFT_REGION, ({detail}) => {
 		const softRegion = hasDrawn[detail].zoneOutline;
-		if (softRegion) {
-			map.addLayer(softRegion);
-		} else {
-			throw ReferenceError(`soft region DNE for '${detail}'`);
-		}
+		if (softRegion) map.addLayer(softRegion);
 	});
 	document.addEventListener(HIDE_SOFT_REGION, ({detail}) => {
 		const softRegion = hasDrawn[detail].zoneOutline;
-		if (map.hasLayer(softRegion)) {
-			if (softRegion) {
-				map.removeLayer(softRegion);
-			} else {
-				throw ReferenceError(`soft region DNE for '${detail}'`);
-			}
-		}
+		if (softRegion) map.removeLayer(softRegion);
 	});
 };
 
@@ -83,7 +73,7 @@ export const drawRegion = (
 	if (hasDrawn[elID].shown) {
 		if (isCentered) {
 			map.removeLayer(hasDrawn[elID].zoneData);
-			if (map.hasLayer(hasDrawn[elID].zoneOutline)) {
+			if (hasDrawn[elID].zoneOutline) {
 				map.removeLayer(hasDrawn[elID].zoneOutline);
 			}
 			hasDrawn[elID].shown = false;
@@ -94,7 +84,7 @@ export const drawRegion = (
 	} else {
 		addSoftRegionCheckboxListener(elID);
 		map.addLayer(hasDrawn[elID].zoneData);
-		if (showSoftRegion) {
+		if (showSoftRegion && hasDrawn[elID].zoneOutline) {
 			map.addLayer(hasDrawn[elID].zoneOutline);
 		}
 		flyTo();

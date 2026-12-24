@@ -14,8 +14,10 @@
 	</head>
 
 	<body>
-		<button id="home-icon">
-			<img src="https://v1.icons.run/32/material-symbols/home.svg" alt="home" />
+		<button id="home-icon" aria-label="Home">
+			<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M4 21V9l8-6 8 6v12h-6v-7h-4v7z" />
+			</svg>
 		</button>
 		<div id="too-small">
 			Your screen size is too small, sorry for the inconvenience. Please rotate
@@ -168,7 +170,7 @@
 								</button>
 								<button disabled class="region-btn" id="mexico">Only MX</button>
 								<button class="region-btn" id="west">Region - West</button>
-								<button class="region-btn" id="central">
+								<button disabled class="region-btn" id="central">
 									Region - Central
 								</button>
 								<button class="region-btn" id="great-lakes">

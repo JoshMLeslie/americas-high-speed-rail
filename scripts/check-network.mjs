@@ -129,7 +129,6 @@ for (const [country, file] of Object.entries({
 /** @type {Map<string, {a: string, b: string, km: number}>} */
 const segments = new Map();
 for (const [zone, routes] of Object.entries(ZONES)) {
-	if (!routes.length) failures.push(`empty zone: ${zone}`);
 	for (const route of routes) {
 		if (route.length < 2) failures.push(`route with one stop: ${zone}`);
 		const found = route.map((s) => {

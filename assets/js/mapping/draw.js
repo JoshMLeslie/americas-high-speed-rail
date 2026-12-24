@@ -83,14 +83,7 @@ const drawRouteTooltip = (
 	totalTooltip.innerText = `${segmentType}\n${prettyDistKm} km\n${prettyDistMi} mi`;
 	totalTooltip.style.fontSize = '0.8rem';
 
-	const costPerKmInfo = document.createElement('pre');
-	const estimatedCostPerKm = 0.135; // per Alon Levy's article, 'Metcalfe's law for high-speed rail' c.2024
-	costPerKmInfo.innerText = `2024 est. cost\nUSD: $${(
-		useDistKm * estimatedCostPerKm
-	).toFixed(2)} Mil`;
-
 	tooltipContainer.appendChild(totalTooltip);
-	tooltipContainer.appendChild(costPerKmInfo);
 	groupToBindTooltip.bindTooltip(tooltipContainer, {direction});
 
 	return useDistKm;
@@ -113,6 +106,11 @@ export const drawPolyline = (map, coords, opts) => {
 
 	return [poly, polyPadding, distKm];
 };
+
+/** These hold several countries each, so a stop's state is its country. */
+const MULTI_COUNTRY_REGIONS = new Set(['Central America', 'South America']);
+const countryOf = ({country, state}) =>
+	MULTI_COUNTRY_REGIONS.has(country) ? state : country;
 
 export const drawRoute = (map, route, coords) => {
 	const lineGroup = L.featureGroup([]);
@@ -138,7 +136,7 @@ export const drawRoute = (map, route, coords) => {
 			throw new ReferenceError('Coordinate missing');
 		}
 
-		const isInterNational = a.country !== b.country;
+		const isInterNational = countryOf(a) !== countryOf(b);
 		const isInterState = a.state !== b.state;
 
 		let opts = {color: 'blue'};
@@ -194,7 +192,8 @@ export const drawRoute = (map, route, coords) => {
 /**
  * @param {Zone} zone
  * @param {COORDS} coords
- * @returns {L.featureGroup}
+ * @returns {[L.FeatureGroup, L.Polygon | null]} the routes, and their outline
+ * if there are enough stops to draw one
  */
 export const drawZone = (map, zone, coords) => {
 	const zoneData = L.featureGroup();
@@ -209,7 +208,10 @@ export const drawZone = (map, zone, coords) => {
 		}
 	}
 	// TODO padding - complicated
-	const convexHullCoords = concaveman(Array.from(allMarkers), Infinity);
-	const zoneOutline = L.polygon(convexHullCoords, {color: 'red'});
+	const points = Array.from(allMarkers);
+	const zoneOutline =
+		points.length < 3
+			? null
+			: L.polygon(concaveman(points, Infinity), {color: 'red'});
 	return [zoneData, zoneOutline];
 };
