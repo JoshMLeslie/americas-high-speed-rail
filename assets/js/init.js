@@ -431,26 +431,6 @@ function initStateRoutes(map) {
 	};
 }
 
-function initServiceWorker() {
-	window.addEventListener('load', () => {
-		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker
-				.register('/assets/js/service-worker/service-worker.js')
-				.then((registration) => {
-					console.log(
-						'Service Worker registered with scope:',
-						registration.scope
-					);
-				})
-				.catch((error) => {
-					console.error('Service Worker registration failed:', error);
-				});
-		} else {
-			console.warn('Service Workers are not supported in this browser.');
-		}
-	});
-}
-
 function bindHomeIcon() {
 	document.querySelector('#home-icon').onclick = () => {
 		window.location.href = './index.html';
@@ -483,9 +463,6 @@ export default function () {
 	configContextMenu(map);
 
 	initSupportFunctions(map);
-
-	// todo - caching
-	// initServiceWorker();
 
 	return [map, mapHUD];
 }
