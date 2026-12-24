@@ -1,0 +1,171 @@
+# Americas HSR plan
+
+**Status:** reviewed, 2026-12-24. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
+
+The map should answer three questions: where the lines go, which to build first, and which are already real. Today it answers the first, in part.
+
+## Decided
+
+- The USA is six major zones, each built around a backhaul: Western seaboard, mountains, central north, central south, E-NE (Boston to DC), and SE (below DC).
+- Fix what the live map gets wrong before adding to it.
+- All of the code moves to TypeScript, with a build step.
+- The site stays static on GitHub Pages.
+
+## Terms
+
+- **Stop:** a city on a line. A US stop has one home zone.
+- **Line:** an ordered list of stops.
+- **Backhaul (trunk):** the one line through a zone that its other lines feed.
+- **Join:** a line whose two ends are in different zones or countries. Its middle stops keep their home zones.
+- **Feeder:** any other line in a zone.
+- **Segment:** two neighbouring stops on a line.
+
+## The six zones
+
+The trunks below are proposals. The zones are not.
+
+| Zone | Proposed trunk | Main feeders |
+|------|----------------|--------------|
+| Western seaboard | Seattle, Portland, Eugene, Sacramento, Merced, Fresno, Bakersfield, Los Angeles, San Diego | San Francisco and San Jose to Fresno, Las Vegas to Los Angeles via Rancho Cucamonga, Phoenix to Los Angeles |
+| Mountains | Cheyenne, Denver, Colorado Springs, Albuquerque | Salt Lake City to Denver, Boise to Salt Lake City, Billings to Cheyenne |
+| Central north | Minneapolis, Milwaukee, Chicago, Toledo, Cleveland, Pittsburgh | Detroit to Toledo, Saint Louis to Chicago, Indianapolis to Chicago, Cincinnati to Cleveland via Columbus, Kansas City to Saint Louis |
+| Central south | Oklahoma City, Fort Worth, Dallas, Austin, San Antonio | Houston to Dallas, Houston to San Antonio, New Orleans to Houston, Tulsa to Oklahoma City, Little Rock to Dallas |
+| E-NE | Boston, Providence, New Haven, New York, Philadelphia, Baltimore, Washington | Springfield to New Haven, Albany and Buffalo to New York, Harrisburg to Philadelphia, Portland (Maine) to Boston |
+| SE | Richmond, Raleigh, Charlotte, Atlanta, Macon, Jacksonville, Orlando, Miami | Nashville to Atlanta, Birmingham to Atlanta, Tampa to Orlando, Norfolk to Richmond, Charleston to Columbia to Charlotte |
+
+### Joins
+
+| From | To | Line |
+|------|----|------|
+| E-NE | SE | Washington to Richmond |
+| E-NE | Central north | Harrisburg to Pittsburgh |
+| Central north | SE | Indianapolis to Nashville via Louisville |
+| Central north | Central south | Kansas City to Oklahoma City via Wichita |
+| Central south | SE | New Orleans to Jacksonville via Mobile |
+| Western seaboard | Central south | Phoenix to San Antonio via El Paso |
+| Mountains | Western seaboard | Salt Lake City to Las Vegas, Boise to Portland (Oregon) |
+| Mountains | Central north | Denver to Kansas City via Omaha |
+| Mountains | Central south | Albuquerque to El Paso |
+| Western seaboard | Canada, Mexico | Seattle to Vancouver, San Diego to Tijuana |
+| Central north | Canada | Detroit to Toronto |
+| E-NE | Canada | Albany to Montreal, Buffalo to Toronto |
+| Central south | Mexico | San Antonio to Monterrey |
+
+Lines outside the six zones (Canada, Mexico, Central America, South America, and Alaska) stay on the map under one control of their own.
+
+## Data model
+
+Each fact is stored once. Everything else is worked out from it.
+
+- **Stop:** `id`, `name`, `lat`, `lng`, `subdivision` (ISO 3166-2), `zone` or null, and `metro` where the stop is that metro's anchor.
+- **Line:** `id`, an ordered list of stop ids, and `trunk` where it is one.
+- **Segment override:** keyed by a pair of stop ids, holding only what differs from the default: `status`, `source`, `asOf`, `costClass`, and `railKm`.
+- **Metro:** population in millions, keyed by Census CSA code (CBSA where there is no CSA) or StatCan CMA code, with source and year. CMAs are narrower than CSAs, and the page says so.
+
+Worked out, not stored:
+
+- **Country** comes from the subdivision code, so a Peru to Brazil segment is international without a special case.
+- **Join or feeder** comes from the zones of a line's two ends.
+- **Segments** come from neighbouring stops. Two lines that share a segment count it once.
+
+### Checks
+
+One script (`hsr-check`) fails when:
+
+- a stop does not resolve, two stops share a place, or a code is invalid
+- an override matches no segment
+- the network is not connected, or a zone is not connected by segments with both stops in that zone
+- a zone has no trunk, or more than one
+- a metro has more than one anchor stop
+
+It also lists segments that another path follows within 10% of the same length, because each hides the other's value in the ranking. From `hsr-join` onward these fail too, apart from a short list of named exceptions.
+
+## Work, in order
+
+### 1. Correct the live map (`hsr-fix`)
+
+These go into the existing JavaScript, so the live site is right before anything moves.
+
+- **Check (`hsr-check`):** first, before any data edit. The zone rules switch on with `hsr-six`.
+- **Cost (`hsr-cost`):** remove the figure. It is a passenger fare, not a construction cost. Cost returns with the ranking.
+- **Region - Central (`hsr-central`):** guard `drawZone` against a zone with too few points.
+- **Home button (`hsr-home`):** use a relative link and a local icon.
+- **Borders (`hsr-border`):** give Central and South American stops real countries.
+- **Stops (`hsr-dupes`):** merge New York, and move the misfiled cities to their own states.
+
+### 2. Move to TypeScript with a build (`hsr-build`)
+
+1. Switch Pages to a GitHub Actions deploy that uploads today's files unchanged, and confirm the live site.
+2. Delete the unused modules (`hsr-dead`).
+3. On a branch, convert every script to strict TypeScript and build with Vite, with no change in behaviour:
+   - both `index.html` and `map.html` are entries, and `base` is the project path
+   - files fetched by path go in `public/`
+   - Leaflet and its plugins become pinned packages, and the local plugins that expect a global `L` get one
+4. Merge once the built site passes a written parity list. The list covers the localhost branch in `init.js`, which starts at a different view and shows extra buttons.
+
+The deploy runs the check, so bad data never reaches the live site.
+
+### 3. Rebuild the US network (`hsr-zones`)
+
+- **Data move (`hsr-data`):** build the stop, line, and segment tables from today's routes, with no visible change. State routes filter by subdivision and centre on the state's stops, so every state with a route works.
+- **Texas (`hsr-texas`)**, the **Central Valley (`hsr-valley`)**, and the **mountains (`hsr-mountain`):** add the missing stops and lines, including El Paso, Merced, Rancho Cucamonga, and Colorado Springs.
+- **Six zones (`hsr-six`):** move every US line to a zone, mark the trunks, and replace the region buttons with six zones plus one control for lines outside them. Trunks run through today's intermediate stops, such as Newark, Trenton, and Wilmington, so no second line runs beside them.
+- **Joins (`hsr-join`):** drop intercontinental lines that repeat a zone's line.
+
+### 4. Rank lines (`hsr-rank`)
+
+**Riders** use Alon Levy's model, with populations in millions and riders in millions a year:
+
+```text
+riders = 75000 * popA^0.8 * popB^0.8 / max(500, pathKm)^2
+profit per trip = max(0, min(50, 0.135 * fareKm - 0.07 * pathKm))   (USD)
+return = annual profit / construction cost
+```
+
+- Each pair of metros counts once, between anchor stops, over the shortest path through the network.
+- `pathKm` is the distance along that path. `fareKm` is the direct distance between the two metros, never more than the path. Trains cost money over the whole path, but a detour does not raise the fare. Levy charges one distance for both, except from Washington to Harrisburg. Without the split, a more direct line scores as a loss.
+- Both distances are the straight line times 1.11, which is Levy's 720 km from Boston to Washington over the map's 647. Levy's other pairs run from 1.05 to 1.14. A sourced `railKm` replaces it on the path.
+- Lines sort by return on the profit the full network loses without them, because that counts through traffic. Beside it is the return on the line alone, labelled as what it earns if nothing else is built.
+- The page shows how much of a line's profit comes from trips over 821 km, which is as far as Levy's Japanese data goes.
+
+**Cost** has three classes, in millions of USD per km:
+
+| Class | Levy, 2020 | California, 2025 |
+|-------|------------|------------------|
+| Upgraded track | 20 | No high estimate |
+| Flat new build | 39 | 135 |
+| Mountain or tunnel | 50, which Levy calls a pure guess | 245 |
+
+- Lines rank on the Levy column. The California column shows what happens if costs run high.
+- **Classes (`hsr-class`):** assign them to the trunks and to joins in the USA and Canada first, then to feeders. A line ranks only when every segment has one. Until then it shows as "not ranked yet".
+- Nothing is shown outside the USA and Canada.
+
+**Acceptance:** with Levy's own populations and distances, the model gives 22.44 for New York to Washington, 4.82 for Boston to Washington, and 79.4 for the four Northeast metros together. The last one fails if a metro pair is counted twice.
+
+### 5. Show what is real (`hsr-real`)
+
+Mark each segment operating, under construction, planned, or proposed. Every status except proposed needs a primary source and a date.
+
+### Alongside
+
+- **Map page (`hsr-ui`):** pick one of the three `/triui` directions.
+- **Boundary files (`hsr-geo`):** 90 MB today.
+
+## Open
+
+- **Trunks:** which cities each backhaul runs through. The table is a first proposal.
+- **Alaska:** outside the six zones, as written here, because its only lines run through Canada. The other choice is Western seaboard, where its button is today.
+- **Layout:** which `/triui` direction to build.
+
+## Out of scope
+
+- The train simulation.
+- Real alignments and terrain, until lines are ranked.
+- New detail in Central and South America, beyond correct borders.
+- Mexican metro populations, until lines into Mexico have a cost.
+
+## Sources
+
+- [Alon Levy, Metcalfe's Law for High-Speed Rail](https://pedestrianobservations.com/2020/02/13/metcalfes-law-for-high-speed-rail/): model, fares, and the Levy cost column.
+- [Legislative Analyst's Office, March 2026](https://lao.ca.gov/handouts/transportation/2026/Oversight-of-the-CA-High-Speed-Rail-Project-030226.pdf): Merced to Bakersfield at $37B, and Palmdale at $33B more than Bakersfield, both from the 2025 project update.
+- [Census delineation file, 2023](https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx): CSA and CBSA codes.
