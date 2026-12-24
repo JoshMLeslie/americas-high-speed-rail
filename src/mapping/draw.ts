@@ -1,8 +1,9 @@
 import concaveman from 'concaveman';
 import L from 'leaflet';
 import { HIDE_CITY_LABELS, SHOW_CITY_LABELS } from '../const';
-import { coordOf } from '../coords';
-import type { Coord, Route, Stop, Zone } from '../types';
+import type { StopId } from '../data/stops';
+import { coordOf, countryOf, segmentsOf, stopOf } from '../network';
+import type { Coord, Line, Stop } from '../types';
 
 const latLngToCardinal = ({ lat, lng }: L.LatLng): [string, string] => [
 	(lat > 0 ? 'N' : 'S') + Math.abs(lat),
@@ -63,40 +64,21 @@ const bindDistanceTooltip = (
 	layer.bindTooltip(container, { direction });
 };
 
-/** These hold several countries each, so a stop's state is its country. */
-const MULTI_COUNTRY_REGIONS = new Set(['Central America', 'South America']);
-const countryOf = ({ country, state }: Stop) =>
-	MULTI_COUNTRY_REGIONS.has(country) ? state : country;
-
 const segmentStyle = (a: Stop, b: Stop): L.PolylineOptions => {
 	if (countryOf(a) !== countryOf(b)) return { color: 'orange', dashArray: '16' };
-	if (a.state !== b.state) return { color: 'green', dashArray: '4' };
+	if (a.subdivision !== b.subdivision) return { color: 'green', dashArray: '4' };
 	return { color: 'blue' };
 };
 
-const requireCoord = (stop: Stop): Coord => {
-	const coord = coordOf(stop);
-	if (!coord) {
-		throw new ReferenceError(
-			`Coordinate missing: ${stop.city}, ${stop.state}, ${stop.country}`
-		);
-	}
-	return coord;
-};
-
-const drawRoute = (
-	map: L.Map,
-	route: Route
-): { group: L.FeatureGroup; coords: Coord[] } => {
+const drawLine = (map: L.Map, line: Line): L.FeatureGroup => {
 	const lineGroup = L.featureGroup([]);
 	const paddingGroup = L.featureGroup([]);
 	const markerGroup = L.featureGroup([]);
-	const coords = route.map(requireCoord);
 	let totalKm = 0;
 
-	for (let i = 1; i < route.length; i++) {
-		const [a, b] = [route[i - 1], route[i]];
-		const ends = [coords[i - 1], coords[i]];
+	for (const segment of segmentsOf(line)) {
+		const [a, b] = segment.map(stopOf);
+		const ends = [coordOf(a), coordOf(b)];
 		const style = segmentStyle(a, b);
 
 		// A wide, faint line under the thin one is easier to hover.
@@ -109,8 +91,8 @@ const drawRoute = (
 		paddingGroup.addLayer(padding);
 		markerGroup.addLayer(
 			L.layerGroup([
-				drawMarker(map, ends[0], a.city),
-				drawMarker(map, ends[1], b.city),
+				drawMarker(map, ends[0], a.name),
+				drawMarker(map, ends[1], b.name),
 			])
 		);
 	}
@@ -127,28 +109,28 @@ const drawRoute = (
 		paddingGroup.setStyle({ opacity: 0.2 });
 	});
 
-	return { group, coords };
+	return group;
 };
 
-export interface DrawnZone {
+export interface DrawnLines {
 	routes: L.FeatureGroup;
 	/** Null when there are too few stops to draw around. */
 	outline: L.Polygon | null;
 }
 
-export const drawZone = (map: L.Map, zone: Zone): DrawnZone => {
+export const drawLines = (map: L.Map, lines: Line[]): DrawnLines => {
 	const routes = L.featureGroup();
-	const stops = new Set<Coord>();
-	for (const route of zone) {
-		const { group, coords } = drawRoute(map, route);
-		routes.addLayer(group);
-		for (const coord of coords) stops.add(coord);
+	const stops = new Set<StopId>();
+	for (const line of lines) {
+		routes.addLayer(drawLine(map, line));
+		for (const stop of line.stops) stops.add(stop);
 	}
+	const coords = [...stops].map((id) => coordOf(stopOf(id)));
 	// TODO padding - complicated
 	const outline =
-		stops.size < 3
+		coords.length < 3
 			? null
-			: L.polygon(concaveman([...stops], Infinity) as Coord[], {
+			: L.polygon(concaveman(coords, Infinity) as Coord[], {
 					color: 'red',
 				});
 	return { routes, outline };

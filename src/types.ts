@@ -1,14 +1,26 @@
+import type { StopId } from './data/stops';
+
 export type Coord = [lat: number, lng: number];
 
 export interface Stop {
-	city: string;
-	state: string;
-	country: string;
+	name: string;
+	lat: number;
+	lng: number;
+	/** ISO 3166-2, such as 'US-PA'. */
+	subdivision: string;
 }
 
-/** Stops in the order a line visits them. */
-export type Route = Stop[];
-export type Zone = Route[];
+/** The buttons that show lines. Six zones replace these. */
+export type Region =
+	| 'west'
+	| 'great-lakes'
+	| 'north-east'
+	| 'south-east'
+	| 'intercontinental';
 
-/** Coordinates by state, then city. `_CENTER` is where to look for a state. */
-export type States = Record<string, Record<string, Coord>>;
+export interface Line {
+	id: string;
+	region: Region;
+	/** In the order the line visits them. */
+	stops: StopId[];
+}

@@ -1,4 +1,4 @@
-import type { Coord } from '../types';
+import type { Coord } from './types';
 
 export default {
 	CANADA: [64.32, -96.0167],

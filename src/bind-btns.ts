@@ -1,35 +1,25 @@
 import type L from 'leaflet';
+import CENTERS from './centers';
 import { ZOOM_LEVEL } from './const';
+import { LINES } from './data/lines';
 import { drawRegion } from './draw-region';
-import type { Zone } from './types';
+import type { Coord, Region } from './types';
 import { query } from './util';
-import type CENTERS from './zones/centers';
-import ZONE_CENTRAL from './zones/central';
-import ZONE_G_LAKES from './zones/great-lakes';
-import ZONE_INTERCONTINENTAL from './zones/intercontinental';
-import ZONE_NE from './zones/north-east';
-import ZONE_SE from './zones/south-east';
-import ZONE_WEST from './zones/west';
 
-/** Button id, where to look, what to draw, and how close. */
-const REGIONS: [string, keyof typeof CENTERS, Zone, number][] = [
-	[
-		'intercontinental',
-		'AMERICAS',
-		ZONE_INTERCONTINENTAL,
-		ZOOM_LEVEL.continent,
-	],
-	['west', 'NA_WEST', ZONE_WEST, ZOOM_LEVEL.region],
-	['central', 'NA_CENTRAL', ZONE_CENTRAL, ZOOM_LEVEL.region],
-	['great-lakes', 'NA_G_LAKES', ZONE_G_LAKES, ZOOM_LEVEL.tristate],
-	['north-east', 'NA_NE', ZONE_NE, ZOOM_LEVEL.tristate],
-	['south-east', 'NA_SE', ZONE_SE, ZOOM_LEVEL.tristate],
-];
+/** Where to look for each region, and how close. */
+const REGIONS: Record<Region, [center: Coord, zoom: number]> = {
+	intercontinental: [CENTERS.AMERICAS, ZOOM_LEVEL.continent],
+	west: [CENTERS.NA_WEST, ZOOM_LEVEL.region],
+	'great-lakes': [CENTERS.NA_G_LAKES, ZOOM_LEVEL.tristate],
+	'north-east': [CENTERS.NA_NE, ZOOM_LEVEL.tristate],
+	'south-east': [CENTERS.NA_SE, ZOOM_LEVEL.tristate],
+};
 
 export const bindRegionButtonsToMap = (map: L.Map) => {
-	for (const [id, center, zone, zoom] of REGIONS) {
-		query(`.region-btn#${id}`).onclick = () => {
-			drawRegion(map, id, center, { zone, zoom });
+	for (const [region, [center, zoom]] of Object.entries(REGIONS)) {
+		const lines = LINES.filter((line) => line.region === region);
+		query(`.region-btn#${region}`).onclick = () => {
+			drawRegion(map, region, center, { lines, zoom });
 		};
 	}
 };

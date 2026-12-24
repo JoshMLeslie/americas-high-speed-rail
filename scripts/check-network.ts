@@ -1,25 +1,14 @@
-// Checks the stops and routes the map draws. Run with: npm run check
+// Checks the stop and line tables. Run with: npm run check
 // Exits 1 if anything fails, so a deploy can stop on it.
+// A line that names a missing stop is a type error, so tsc catches that one.
 
 import { readFileSync } from 'node:fs';
 import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
-import COORDS, { coordOf } from '../src/coords';
-import type { Coord, Stop, Zone } from '../src/types';
-import CENTRAL from '../src/zones/central';
-import GREAT_LAKES from '../src/zones/great-lakes';
-import INTERCONTINENTAL from '../src/zones/intercontinental';
-import NORTH_EAST from '../src/zones/north-east';
-import SOUTH_EAST from '../src/zones/south-east';
-import WEST from '../src/zones/west';
-
-const ZONES: Record<string, Zone> = {
-	central: CENTRAL,
-	'great-lakes': GREAT_LAKES,
-	intercontinental: INTERCONTINENTAL,
-	'north-east': NORTH_EAST,
-	'south-east': SOUTH_EAST,
-	west: WEST,
-};
+import { iso31662 } from 'iso-3166';
+import { LINES } from '../src/data/lines';
+import { STOPS, type StopId } from '../src/data/stops';
+import { coordOf, countryOf, segmentsOf, stopOf } from '../src/network';
+import type { Coord, Stop } from '../src/types';
 
 const SAME_PLACE_KM = 1;
 /** The same name this close together is one city entered twice. */
@@ -27,8 +16,6 @@ const SAME_NAME_KM = 25;
 const PARALLEL_RATIO = 1.1;
 
 const failures: string[] = [];
-
-const label = (s: Stop) => `${s.city}, ${s.state}, ${s.country}`;
 
 /** @returns great-circle distance in km */
 const distance = (a: Coord, b: Coord): number => {
@@ -41,24 +28,24 @@ const distance = (a: Coord, b: Coord): number => {
 	return 2 * 6371 * Math.asin(Math.sqrt(h));
 };
 
-// Every stop in the coordinate tables, routed or not.
-const stops: { stop: Stop; at: Coord }[] = [];
-for (const [country, states] of Object.entries(COORDS)) {
-	for (const [state, cities] of Object.entries(states)) {
-		for (const [city, at] of Object.entries(cities)) {
-			if (city !== '_CENTER') stops.push({ stop: { city, state, country }, at });
-		}
+const stops = Object.entries<Stop>(STOPS);
+
+const codes = new Set(iso31662.map(({ code }) => code));
+for (const [id, { subdivision }] of stops) {
+	if (!codes.has(subdivision)) {
+		failures.push(`not an ISO 3166-2 code: ${subdivision} (${id})`);
+	}
+	if (!id.startsWith(`${subdivision.toLowerCase()}-`)) {
+		failures.push(`id does not match its subdivision: ${id}, ${subdivision}`);
 	}
 }
 
-for (let i = 0; i < stops.length; i++) {
-	for (let j = i + 1; j < stops.length; j++) {
-		const [a, b] = [stops[i], stops[j]];
-		const km = distance(a.at, b.at);
-		const sameName =
-			a.stop.city === b.stop.city && a.stop.country === b.stop.country;
+for (const [i, [idA, a]] of stops.entries()) {
+	for (const [idB, b] of stops.slice(i + 1)) {
+		const km = distance(coordOf(a), coordOf(b));
+		const sameName = a.name === b.name && countryOf(a) === countryOf(b);
 		if (km < SAME_PLACE_KM || (sameName && km < SAME_NAME_KM)) {
-			failures.push(`same place twice: ${label(a.stop)} and ${label(b.stop)}`);
+			failures.push(`same place twice: ${idA} and ${idB}`);
 		}
 	}
 }
@@ -74,25 +61,36 @@ const inRing = ([lat, lng]: Coord, ring: Position[]) => {
 	}
 	return inside;
 };
-/** Names the boundary files use that the map does not. */
-const BOUNDARY_NAMES: Record<string, string> = {
-	DistritoFederal: 'Mexico City',
-	México: 'State of Mexico',
+/** Codes for the names the boundary files leave without one. */
+const MISSING_CODES: Record<string, string> = {
+	Coahuila: 'MX-COA',
+	DistritoFederal: 'MX-CMX',
+	México: 'MX-MEX',
+	Michoacán: 'MX-MIC',
+	NuevoLeón: 'MX-NLE',
+	Querétaro: 'MX-QUE',
+	Québec: 'CA-QC',
+	SanLuisPotosí: 'MX-SLP',
+	Veracruz: 'MX-VER',
+	Yucatán: 'MX-YUC',
 };
-/** Boundary files drop spaces and some accents. */
-const plain = (name: string) =>
-	name
-		.normalize('NFD')
-		.replace(/[^A-Za-z]/g, '')
-		.toLowerCase();
 
-for (const country of ['Canada', 'Mexico', 'USA']) {
-	const file = `../public/data/${country.toLowerCase()}-state-bounds_1.json`;
+for (const [country, file] of [
+	['CA', 'canada'],
+	['MX', 'mexico'],
+	['US', 'usa'],
+]) {
+	const path = `../public/data/${file}-state-bounds_1.json`;
 	const { features }: {
-		features: Feature<Polygon | MultiPolygon, { NAME_1: string }>[];
-	} = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+		features: Feature<
+			Polygon | MultiPolygon,
+			{ NAME_1: string; ISO_1: string }
+		>[];
+	} = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 
-	for (const { stop, at } of stops.filter((s) => s.stop.country === country)) {
+	for (const [id, stop] of stops) {
+		if (countryOf(stop) !== country) continue;
+		const at = coordOf(stop);
 		const home = features.find(({ geometry }) => {
 			const polygons =
 				geometry.type === 'Polygon'
@@ -105,38 +103,29 @@ for (const country of ['Canada', 'Mexico', 'USA']) {
 		});
 		// Coastal stops can fall just outside a simplified shoreline.
 		if (!home) continue;
-		const { NAME_1 } = home.properties;
-		if (plain(BOUNDARY_NAMES[NAME_1] ?? NAME_1) !== plain(stop.state)) {
-			failures.push(`wrong state: ${label(stop)} is in ${NAME_1}`);
+		const { NAME_1, ISO_1 } = home.properties;
+		const code = MISSING_CODES[NAME_1] ?? ISO_1;
+		if (code !== stop.subdivision) {
+			failures.push(`wrong subdivision: ${id} is in ${code}`);
 		}
 	}
 }
 
-// Routes.
-const segments = new Map<string, { a: string; b: string; km: number }>();
-for (const [zone, routes] of Object.entries(ZONES)) {
-	for (const route of routes) {
-		if (route.length < 2) failures.push(`route with one stop: ${zone}`);
-		for (const stop of route) {
-			if (!coordOf(stop)) {
-				failures.push(`no coordinates: ${label(stop)} (${zone})`);
-			}
-		}
-		for (let i = 1; i < route.length; i++) {
-			const from = coordOf(route[i - 1]);
-			const to = coordOf(route[i]);
-			if (!from || !to) continue;
-			const [a, b] = [label(route[i - 1]), label(route[i])];
-			segments.set([a, b].sort().join(' | '), {
-				a,
-				b,
-				km: distance(from, to),
-			});
-		}
+// Lines.
+const lineIds = new Set<string>();
+const segments = new Map<string, { a: StopId; b: StopId; km: number }>();
+for (const line of LINES) {
+	if (lineIds.has(line.id)) failures.push(`line id used twice: ${line.id}`);
+	lineIds.add(line.id);
+	if (line.stops.length < 2) failures.push(`line with one stop: ${line.id}`);
+	for (const [a, b] of segmentsOf(line)) {
+		if (a === b) failures.push(`stop follows itself: ${a} (${line.id})`);
+		const km = distance(coordOf(stopOf(a)), coordOf(stopOf(b)));
+		segments.set([a, b].sort().join(' '), { a, b, km });
 	}
 }
 
-const neighbours = new Map<string, { to: string; km: number }[]>();
+const neighbours = new Map<StopId, { to: StopId; km: number }[]>();
 for (const { a, b, km } of segments.values()) {
 	for (const [from, to] of [
 		[a, b],
@@ -147,13 +136,13 @@ for (const { a, b, km } of segments.values()) {
 }
 
 /** Shortest distances from one stop, leaving out its own segment to `skip`. */
-const reach = (start: string, skip?: string): Map<string, number> => {
+const reach = (start: StopId, skip?: StopId): Map<StopId, number> => {
 	const best = new Map([[start, 0]]);
-	const done = new Set<string>();
+	const done = new Set<StopId>();
 	for (;;) {
 		const next = [...best]
 			.filter(([stop]) => !done.has(stop))
-			.reduce<[string, number] | null>(
+			.reduce<[StopId, number] | null>(
 				(nearest, entry) =>
 					!nearest || entry[1] < nearest[1] ? entry : nearest,
 				null
@@ -170,7 +159,7 @@ const reach = (start: string, skip?: string): Map<string, number> => {
 
 const reached = reach([...neighbours.keys()][0]);
 const cutOff = [...neighbours.keys()].filter((stop) => !reached.has(stop));
-if (cutOff.length) failures.push(`not connected: ${cutOff.join('; ')}`);
+if (cutOff.length) failures.push(`not connected: ${cutOff.join(', ')}`);
 
 const parallel = [...segments.values()].filter(
 	({ a, b, km }) => (reach(a, b).get(b) ?? Infinity) <= km * PARALLEL_RATIO

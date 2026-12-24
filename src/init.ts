@@ -1,10 +1,8 @@
 import type { GeoJsonObject } from 'geojson';
 import L from 'leaflet';
 import { bindRegionButtonsToMap, setupBoundaryButtons } from './bind-btns';
+import CENTERS from './centers';
 import { INIT_ZOOM_LEVEL, ZOOM_LEVEL } from './const';
-import abbreviatedStateNames from './const/abbreviated-state-names';
-import abbreviatedStateToName from './const/abbreviated-state-to-name';
-import COORDS from './coords';
 import genCountyHeatmap from './county-heatmap';
 import { drawRegion, initSoftRegionActors } from './draw-region';
 import { eHIDE_CITY_LABELS, eSHOW_CITY_LABELS } from './events';
@@ -12,9 +10,13 @@ import initAddressLookup from './interactions/address-lookup';
 import initPingCoord from './interactions/ping-coord';
 import type { PathZoomEvent } from './leaflet/path-zoom';
 import genMajorCityMarkers from './mapping/major-city-markers';
+import {
+	coordOf,
+	linesThrough,
+	stopsIn,
+	subdivisionsWithLines,
+} from './network';
 import { fetchJSON, getBoundsForBox, query } from './util';
-import CENTERS from './zones/centers';
-import ZONE_NE from './zones/north-east';
 
 const resetMapHUDZoom = (mapHUD: L.Map) => {
 	const { height, width } = mapHUD.getContainer().getBoundingClientRect();
@@ -247,21 +249,15 @@ const bindLayerToggle = (
 
 const initStateRoutes = (map: L.Map) => {
 	const stateSelector = query<HTMLSelectElement>('#state-route-selector');
-	for (const name of abbreviatedStateNames) {
-		stateSelector.add(new Option(name, name));
+	for (const code of subdivisionsWithLines('US')) {
+		stateSelector.add(new Option(code.slice(3), code));
 	}
-	stateSelector.value = 'PA';
+	stateSelector.value = 'US-PA';
 
 	query('#state-route-show').onclick = () => {
-		const abbreviation = stateSelector.value;
-		if (!['CT', 'PA', 'NY'].includes(abbreviation)) {
-			alert(`todo: specific route for: USA,${abbreviation}`);
-			return;
-		}
-		const state = abbreviatedStateToName[abbreviation];
-		drawRegion(map, state, COORDS.USA[state]._CENTER, {
-			zone: ZONE_NE.filter((route) => route.some((stop) => stop.state === state)),
-		});
+		const state = stateSelector.value;
+		const center = L.latLngBounds(stopsIn(state).map(coordOf)).getCenter();
+		drawRegion(map, state, center, { lines: linesThrough(state) });
 	};
 };
 

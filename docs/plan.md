@@ -111,7 +111,7 @@ The deploy runs the check, so bad data never reaches the live site.
 
 ### 3. Rebuild the US network (`hsr-zones`)
 
-- **Data move (`hsr-data`):** build the stop, line, and segment tables from today's routes, with no visible change. State routes filter by subdivision and centre on the state's stops, so every state with a route works.
+- **Data move (`hsr-data`):** done 2026-12-24. The stop and line tables are in `src/data/`, built from the old routes. Every segment draws where it did. Real codes turned 28 segments in Central and South America from local to interstate, and state routes now work for every state with a line. The segment overrides arrive with the first one that needs them.
 - **Texas (`hsr-texas`)**, the **Central Valley (`hsr-valley`)**, and the **mountains (`hsr-mountain`):** add the missing stops and lines, including El Paso, Merced, Rancho Cucamonga, and Colorado Springs.
 - **Six zones (`hsr-six`):** move every US line to a zone, mark the trunks, and replace the region buttons with six zones plus one control for lines outside them. Trunks run through today's intermediate stops, such as Newark, Trenton, and Wilmington, so no second line runs beside them.
 - **Joins (`hsr-join`):** drop intercontinental lines that repeat a zone's line.
