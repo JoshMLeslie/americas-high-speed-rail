@@ -2,6 +2,7 @@
   "scripts": {
     "setup": "npm i",
     "add-census-pop": "node ./data-csv/update-county-bounds-with-pop.mjs",
+    "check": "node ./scripts/check-network.mjs",
     "start": "live-server"
   },
   "devDependencies": {
