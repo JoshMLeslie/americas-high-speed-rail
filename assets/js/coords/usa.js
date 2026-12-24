@@ -52,7 +52,6 @@ export default {
 	Georgia: {
 		Atlanta: [33.749, -84.388],
 		Augusta: [33.3957, -82.1213],
-		Chattanooga: [35.07, -85.25],
 		Columbus: [32.5016, -84.8898],
 		Macon: [32.81, -83.69],
 		Savannah: [32, -81.15],
@@ -95,7 +94,6 @@ export default {
 		Houlton: [46.1252, -67.8399],
 		Jackman: [45.6298, -70.2536],
 		Portland: [43.6615, -70.2553],
-		Portsmouth: [43.0651, -70.7796],
 	},
 	Maryland: {
 		Annapolis: [38.9784, -76.4922],
@@ -122,7 +120,6 @@ export default {
 		Petoskey: [45.3736, -84.9553],
 	},
 	Minnesota: {
-		Fargo: [46.8602, -96.8335],
 		'Saint Paul': [44.95, -93.1009],
 		Duluth: [46.7705, -92.1517],
 		Minneapolis: [44.9778, -93.265],
@@ -155,7 +152,6 @@ export default {
 		_CENTER: [42.579, -76.1],
 		Albany: [42.6526, -73.7562],
 		Buffalo: [42.8864, -78.8784],
-		NYC: [40.7128, -74.006],
 		Rochester: [43.1566, -77.6088],
 		Syracuse: [43.0481, -76.1474],
 		Binghamton: [42.0556, -75.5439],
@@ -168,6 +164,7 @@ export default {
 		Fayetteville: [35.08, -78.97],
 		Greensboro: [36.1002, -79.8294],
 		Raleigh: [35.83, -78.64],
+		Wilmington: [34.2118, -77.8876],
 	},
 	Ohio: {
 		Akron: [41.08, -81.52],
@@ -180,7 +177,6 @@ export default {
 		Marion: [40.6021, -83.1783],
 		Sandusky: [41.402, -82.7166],
 		Toledo: [41.66, -83.58],
-		Wheeling: [40.0594, -80.7306],
 	},
 	Oregon: {Eugene: [44.0521, -123.0868], Portland: [45.5051, -122.675]},
 	Pennsylvania: {
@@ -204,10 +200,10 @@ export default {
 		Greenville: [34.8421, -82.3742],
 		Florence: [34.1808, -79.8466],
 		Marion: [34.1789, -79.3732],
-		Wilmington: [34.2118, -77.8876],
 	},
 	Tennessee: {
 		Bristol: [36.5871, -82.1822],
+		Chattanooga: [35.07, -85.25],
 		Clarksville: [36.5714, -87.35],
 		Knoxville: [35.9794, -83.915],
 		Memphis: [35.2015, -90.0804],
@@ -234,7 +230,10 @@ export default {
 		Seattle: [47.6062, -122.3321],
 		Tacoma: [47.2529, -122.4443],
 	},
-	'West Virginia': {Charleston: [38.3498, -81.6326]},
+	'West Virginia': {
+		Charleston: [38.3498, -81.6326],
+		Wheeling: [40.0594, -80.7306],
+	},
 	Wisconsin: {
 		'Eau Claire': [44.8939, -91.4116],
 		'Green Bay': [44.52, -87.9895],
@@ -246,13 +245,16 @@ export default {
 	Arizona: {Phoenix: [33.4484, -112.074]},
 	Colorado: {Denver: [39.7392, -104.9903]},
 	Guam: {Dededo: [13.5173, 144.8391]},
-	Hawaii: {Honolulu1: [21.3069, -157.8583]},
+	Hawaii: {Honolulu: [21.3069, -157.8583]},
 	Idaho: {Boise: [43.615, -116.2023]},
 	Kansas: {Wichita: [37.6872, -97.3301]},
 	Montana: {Billings: [45.7833, -108.5007]},
 	Nebraska: {Omaha: [41.2565, -95.9345]},
 	Nevada: {'Las Vegas': [36.1699, -115.1398]},
-	'New Hampshire': {Manchester: [42.9956, -71.4548]},
+	'New Hampshire': {
+		Manchester: [42.9956, -71.4548],
+		Portsmouth: [43.0651, -70.7796],
+	},
 	'New Mexico': {Albuquerque: [35.0844, -106.6504]},
 	'North Dakota': {Fargo: [46.8772, -96.7898]},
 	'Northern Mariana Islands': {Garapan: [15.2123, 145.7166]},

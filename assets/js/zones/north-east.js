@@ -21,7 +21,7 @@ const NE = [
 		{city: 'Houlton', state: 'Maine', country: 'USA'},
 		{city: 'Bangor', state: 'Maine', country: 'USA'},
 		{city: 'Portland', state: 'Maine', country: 'USA'},
-		{city: 'Portsmouth', state: 'Maine', country: 'USA'},
+		{city: 'Portsmouth', state: 'New Hampshire', country: 'USA'},
 		{city: 'Boston', state: 'Massachusetts', country: 'USA'},
 		{city: 'Providence', state: 'Rhode Island', country: 'USA'},
 		{city: 'Hartford', state: 'Connecticut', country: 'USA'},
@@ -39,7 +39,7 @@ const NE = [
 		{city: 'New Haven', state: 'Connecticut', country: 'USA'},
 		{city: 'Bridgeport', state: 'Connecticut', country: 'USA'},
 		{city: 'Stamford', state: 'Connecticut', country: 'USA'},
-		{city: 'NYC', state: 'New York', country: 'USA'},
+		{city: 'New York City', state: 'New York', country: 'USA'},
 	],
 	[
 		{city: 'Albany', state: 'New York', country: 'USA'},
@@ -55,7 +55,7 @@ const NE = [
 		{city: 'Montreal', state: 'Quebec', country: 'Canada'},
 		{city: 'Burlington', state: 'Vermont', country: 'USA'},
 		{city: 'Albany', state: 'New York', country: 'USA'},
-		{city: 'NYC', state: 'New York', country: 'USA'},
+		{city: 'New York City', state: 'New York', country: 'USA'},
 	],
 	[
 		{city: 'Trenton', state: 'New Jersey', country: 'USA'},
@@ -103,7 +103,7 @@ const NE = [
 		{city: 'Buffalo', state: 'New York', country: 'USA'},
 	],
 	[
-		{city: 'NYC', state: 'New York', country: 'USA'},
+		{city: 'New York City', state: 'New York', country: 'USA'},
 		{city: 'Newark', state: 'New Jersey', country: 'USA'},
 		{city: 'Trenton', state: 'New Jersey', country: 'USA'},
 		{city: 'Philadelphia', state: 'Pennsylvania', country: 'USA'},

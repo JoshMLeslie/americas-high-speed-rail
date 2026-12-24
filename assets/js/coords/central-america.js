@@ -1,7 +1,4 @@
 export default {
-	Guatemala: {
-		'Ciudad de Guatemala': [14.5955, -90.533],
-	},
 	Belize: {
 		'Belize City': [17.504566, -88.196213],
 	},

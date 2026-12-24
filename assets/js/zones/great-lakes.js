@@ -49,7 +49,7 @@ const GREAT_LAKES_STATES = [
 	],
 	[
 		{city: 'Pittsburgh', state: 'Pennsylvania', country: 'USA'},
-		{city: 'Wheeling', state: 'Ohio', country: 'USA'},
+		{city: 'Wheeling', state: 'West Virginia', country: 'USA'},
 		{city: 'Cambridge', state: 'Ohio', country: 'USA'},
 		{city: 'Columbus', state: 'Ohio', country: 'USA'},
 		{city: 'Dayton', state: 'Ohio', country: 'USA'},
@@ -154,7 +154,7 @@ const GREAT_LAKES_STATES = [
 		{city: 'Des Moines', state: 'Iowa', country: 'USA'},
 	],
 	[
-		{city: 'Fargo', state: 'Minnesota', country: 'USA'},
+		{city: 'Fargo', state: 'North Dakota', country: 'USA'},
 		{city: 'Duluth', state: 'Minnesota', country: 'USA'},
 	],
 	[
@@ -165,7 +165,7 @@ const GREAT_LAKES_STATES = [
 	[
 		{city: 'Minneapolis', state: 'Minnesota', country: 'USA'},
 		{city: 'Saint Cloud', state: 'Minnesota', country: 'USA'},
-		{city: 'Fargo', state: 'Minnesota', country: 'USA'},
+		{city: 'Fargo', state: 'North Dakota', country: 'USA'},
 	],
 ];
 

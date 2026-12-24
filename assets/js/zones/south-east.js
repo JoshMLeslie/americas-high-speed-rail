@@ -2,10 +2,10 @@ const SOUTHEAST_STATES = [
 	[
 		{city: 'Bristol', state: 'Tennessee', country: 'USA'},
 		{city: 'Knoxville', state: 'Tennessee', country: 'USA'},
-		{city: 'Chattanooga', state: 'Georgia', country: 'USA'},
+		{city: 'Chattanooga', state: 'Tennessee', country: 'USA'},
 	],
 	[
-		{city: 'Chattanooga', state: 'Georgia', country: 'USA'},
+		{city: 'Chattanooga', state: 'Tennessee', country: 'USA'},
 		{city: 'Atlanta', state: 'Georgia', country: 'USA'},
 		{city: 'Macon', state: 'Georgia', country: 'USA'},
 		{city: 'Valdosta', state: 'Georgia', country: 'USA'},
@@ -54,7 +54,7 @@ const SOUTHEAST_STATES = [
 		{city: 'Tampa', state: 'Florida', country: 'USA'},
 	],
 	[
-		{city: 'Wilmington', state: 'South Carolina', country: 'USA'},
+		{city: 'Wilmington', state: 'North Carolina', country: 'USA'},
 		{city: 'Marion', state: 'South Carolina', country: 'USA'},
 		{city: 'Florence', state: 'South Carolina', country: 'USA'},
 		{city: 'Columbia', state: 'South Carolina', country: 'USA'},
@@ -84,7 +84,7 @@ const SOUTHEAST_STATES = [
 		{city: 'Raleigh', state: 'North Carolina', country: 'USA'},
 		{city: 'Greensboro', state: 'North Carolina', country: 'USA'},
 		{city: 'Asheville', state: 'North Carolina', country: 'USA'},
-		{city: 'Chattanooga', state: 'Georgia', country: 'USA'},
+		{city: 'Chattanooga', state: 'Tennessee', country: 'USA'},
 		{city: 'Huntsville', state: 'Alabama', country: 'USA'},
 		{city: 'Tupelo', state: 'Mississippi', country: 'USA'},
 		{city: 'Memphis', state: 'Tennessee', country: 'USA'},
