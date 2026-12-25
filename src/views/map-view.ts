@@ -1,9 +1,11 @@
 // The zone switches above the map, and a card for the selected line.
 
 import { GROUPS, lineById } from '../catalog';
+import { STATUSES } from '../data/projects';
 import {
 	getState,
 	isFiltered,
+	NO_FILTER,
 	onChange,
 	select,
 	setFilter,
@@ -23,17 +25,21 @@ export const initMapView = () => {
 		return { key, button };
 	});
 	const clearFilter = el('button', { type: 'button', class: 'clear' });
-	clearFilter.onclick = () => setFilter({ city: '', subdivision: '' });
+	clearFilter.onclick = () => setFilter(NO_FILTER);
 	bar.append(clearFilter);
 
 	const refresh = () => {
-		const { groups, selected, city, subdivision } = getState();
+		const { groups, selected, city, subdivision, status } = getState();
 		for (const { key, button } of buttons) {
 			button.setAttribute('aria-pressed', String(groups.has(key)));
 		}
 		// A filter set in the list still applies here, so say so.
 		clearFilter.hidden = !isFiltered();
-		clearFilter.textContent = `Clear filter: ${[city.trim(), subdivision.slice(3)]
+		clearFilter.textContent = `Clear filter: ${[
+			city.trim(),
+			subdivision.slice(3),
+			status && STATUSES[status],
+		]
 			.filter(Boolean)
 			.join(', ')}`;
 

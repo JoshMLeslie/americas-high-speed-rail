@@ -8,13 +8,16 @@ import {
 	millions,
 	number,
 	percent,
+	statusLabel,
 } from '../catalog';
+import { type Status, STATUSES } from '../data/projects';
 import { subdivisionsWithLines } from '../network';
 import {
 	fold,
 	getState,
 	isFiltered,
 	matches,
+	NO_FILTER,
 	onChange,
 	select,
 	setFilter,
@@ -61,7 +64,8 @@ export const initListView = () => {
 	const cityInput = query<HTMLInputElement>('#city-filter');
 	const clearCity = query<HTMLButtonElement>('#city-filter-clear');
 	const stateSelect = query<HTMLSelectElement>('#state-filter');
-	const status = query('#list-status');
+	const statusSelect = query<HTMLSelectElement>('#status-filter');
+	const announcement = query('#list-status');
 
 	const grouping = query<HTMLInputElement>('#group-by-zone');
 	let sort: SortKey = 'return';
@@ -71,6 +75,13 @@ export const initListView = () => {
 
 	const createRow = (line: LineInfo, longest: number): Row => {
 		const via = el('span', { class: 'quiet' });
+		const status = statusLabel(line);
+		const tags = [
+			...(line.trunk ? [el('span', { class: 'tag' }, 'Backhaul')] : []),
+			...(status
+				? [el('span', { class: `tag ${status.status}` }, status.text)]
+				: []),
+		];
 		const button = el(
 			'button',
 			{ type: 'button', class: 'row columns', 'aria-expanded': 'false' },
@@ -79,8 +90,8 @@ export const initListView = () => {
 				'span',
 				{},
 				el('span', { class: 'name' }, line.name),
-				...(line.trunk ? [el('span', { class: 'tag' }, 'Backhaul')] : []),
-				via
+				via,
+				...(tags.length ? [el('span', { class: 'tags' }, ...tags)] : [])
 			),
 			el('span', { class: 'number' }, number(line.km)),
 			el(
@@ -182,7 +193,7 @@ export const initListView = () => {
 	};
 
 	const refresh = () => {
-		const { selected, groups, city, subdivision } = getState();
+		const { selected, groups, city, subdivision, status } = getState();
 		const holdsSelected = (section: Section) =>
 			section.rows.some(({ line }) => line.id === selected);
 		if (!openedIn || !holdsSelected(openedIn) || !isListed(openedIn)) {
@@ -233,12 +244,13 @@ export const initListView = () => {
 			}
 		}
 		empty.hidden = found.size > 0;
-		status.textContent = isFiltered()
+		announcement.textContent = isFiltered()
 			? `${found.size} matching ${found.size === 1 ? 'line' : 'lines'}`
 			: '';
 		if (document.activeElement !== cityInput) cityInput.value = city;
 		clearCity.hidden = !cityInput.value;
 		stateSelect.value = subdivision;
+		statusSelect.value = status;
 	};
 
 	const reveal = () => {
@@ -281,6 +293,11 @@ export const initListView = () => {
 	for (const code of subdivisionsWithLines('US')) {
 		stateSelect.add(new Option(code.slice(3), code));
 	}
+	for (const [status, name] of Object.entries(STATUSES)) {
+		statusSelect.add(new Option(name, status));
+	}
+	statusSelect.onchange = () =>
+		setFilter({ status: statusSelect.value as Status | '' });
 	stateSelect.onchange = () => setFilter({ subdivision: stateSelect.value });
 
 	let typing: number | undefined;
@@ -300,7 +317,7 @@ export const initListView = () => {
 	};
 	clearFilters.onclick = () => {
 		cityInput.value = '';
-		setFilter({ city: '', subdivision: '' });
+		setFilter(NO_FILTER);
 	};
 
 	grouping.onchange = () => {

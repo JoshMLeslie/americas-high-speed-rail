@@ -35,7 +35,9 @@ export const zonesOf = ({ stops }: Line): ZoneId[] => {
 };
 
 /** Each pair of neighbouring stops on a line. */
-export const segmentsOf = ({ stops }: Line): [StopId, StopId][] =>
+export const segmentsOf = ({
+	stops,
+}: Pick<Line, 'stops'>): [StopId, StopId][] =>
 	stops.slice(1).map((stop, i) => [stops[i], stop]);
 
 /** Great-circle distance, on the same sphere Leaflet uses. */

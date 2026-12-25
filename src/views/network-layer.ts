@@ -9,6 +9,7 @@ import {
 	lineById,
 	type SegmentType,
 } from '../catalog';
+import type { Status } from '../data/projects';
 import type { StopId } from '../data/stops';
 import { coordOf, stopOf, zoneOf } from '../network';
 import {
@@ -33,8 +34,24 @@ export const SEGMENT_STYLE: Record<
 };
 
 /** Lowest first. Leaflet's own shapes are at 400 and its popups at 700. */
-const PANES = { network: 410, outlines: 420, hits: 430, chosen: 440, labels: 460 };
+const PANES = {
+	projects: 405,
+	network: 410,
+	outlines: 420,
+	hits: 430,
+	chosen: 440,
+	labels: 460,
+};
 
+/** A band under the line, so its own color still shows the borders. */
+const PROJECT_BAND: Record<Status, L.PolylineOptions> = {
+	operating: { opacity: 0.85 },
+	construction: { opacity: 0.85, dashArray: '10 6' },
+	planned: { opacity: 0.3 },
+};
+const PROJECT_COLOR = '#c2187a';
+
+const BAND_EXTRA = 7;
 const lineWeight = (zoom: number) => (zoom < 3 ? 1.5 : zoom < 5 ? 2 : 3);
 const dotRadius = (zoom: number) => Math.min(5, Math.max(1, zoom - 1.5));
 const hitWeight = () => (isPhone() ? 24 : 14);
@@ -46,6 +63,8 @@ const overlaps = (a: Box, b: Box) =>
 interface DrawnLine {
 	line: LineInfo;
 	shape: L.LayerGroup<L.Polyline>;
+	/** Bands under the parts that are real projects. */
+	projects: L.LayerGroup<L.Polyline>;
 	hit: L.Polyline;
 }
 
@@ -94,7 +113,8 @@ export class NetworkLayer {
 			if (
 				(now.selected && now.selected !== before.selected) ||
 				now.city !== before.city ||
-				now.subdivision !== before.subdivision
+				now.subdivision !== before.subdivision ||
+				now.status !== before.status
 			) {
 				this.frame();
 			}
@@ -126,7 +146,7 @@ export class NetworkLayer {
 			: filtered.length
 				? filtered
 				: LINE_INFO;
-		const padding = selected || filtered.length ? 48 : 8;
+		const padding = selected || filtered.length ? (isPhone() ? 22 : 48) : 8;
 		// Keep clear of the card: below on phones, on the right elsewhere.
 		const card = query('#line-card');
 		const below = isPhone() ? card.offsetHeight : 0;
@@ -163,6 +183,19 @@ export class NetworkLayer {
 				})
 			)
 		);
+		const projects = L.layerGroup(
+			line.segments.flatMap(({ a, b, project }) =>
+				project
+					? L.polyline([coordOf(a), coordOf(b)], {
+							pane: 'projects',
+							interactive: false,
+							color: PROJECT_COLOR,
+							lineCap: 'butt',
+							...PROJECT_BAND[project.status],
+						})
+					: []
+			)
+		);
 		const hit = L.polyline(line.stops.map(coordOf), {
 			pane: 'hits',
 			opacity: 0,
@@ -187,7 +220,7 @@ export class NetworkLayer {
 				})
 			);
 		}
-		return { line, shape, hit };
+		return { line, shape, projects, hit };
 	}
 
 	/** Clickable areas overlap, so take the closest line, or a backhaul on a tie. */
@@ -218,8 +251,8 @@ export class NetworkLayer {
 
 	private refresh() {
 		const { map } = this;
-		for (const { line, shape, hit } of this.lines) {
-			for (const layer of [shape, hit]) {
+		for (const { line, shape, projects, hit } of this.lines) {
+			for (const layer of [projects, shape, hit]) {
 				if (isShown(line)) layer.addTo(map);
 				else layer.remove();
 			}
@@ -236,9 +269,12 @@ export class NetworkLayer {
 
 	private restyle() {
 		const zoom = this.map.getZoom();
-		for (const { line, shape } of this.lines) {
+		for (const { line, shape, projects } of this.lines) {
 			const weight = lineWeight(zoom) * (line.trunk ? 2 : 1);
 			shape.eachLayer((segment) => (segment as L.Polyline).setStyle({ weight }));
+			projects.eachLayer((segment) =>
+				(segment as L.Polyline).setStyle({ weight: weight + BAND_EXTRA })
+			);
 		}
 		for (const dot of this.dots.values()) dot.setRadius(dotRadius(zoom));
 		this.drawChosen();
@@ -247,7 +283,9 @@ export class NetworkLayer {
 	private drawChosen() {
 		this.chosen.clearLayers();
 		const line = lineById(getState().selected);
-		this.pane('network').style.opacity = line ? '0.35' : '1';
+		for (const pane of ['network', 'projects']) {
+			this.pane(pane).style.opacity = line ? '0.35' : '1';
+		}
 		if (!line) return;
 
 		const zoom = this.map.getZoom();
@@ -256,9 +294,18 @@ export class NetworkLayer {
 		L.polyline(line.stops.map(coordOf), {
 			...base,
 			color: '#ffffff',
-			weight: weight + 4,
+			weight: weight + BAND_EXTRA,
 		}).addTo(this.chosen);
-		for (const { a, b, type } of line.segments) {
+		for (const { a, b, type, project } of line.segments) {
+			if (project) {
+				L.polyline([coordOf(a), coordOf(b)], {
+					...base,
+					color: PROJECT_COLOR,
+					lineCap: 'butt',
+					weight: weight + BAND_EXTRA,
+					...PROJECT_BAND[project.status],
+				}).addTo(this.chosen);
+			}
 			L.polyline([coordOf(a), coordOf(b)], {
 				...base,
 				color: SEGMENT_STYLE[type].color,

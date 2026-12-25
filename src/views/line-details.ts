@@ -10,6 +10,7 @@ import {
 	placeOf,
 	RANKED_COUNT,
 } from '../catalog';
+import { STATUSES } from '../data/projects';
 import type { Cost } from '../ranking/costs';
 import { el } from '../util';
 import { SEGMENT_STYLE } from './network-layer';
@@ -32,8 +33,41 @@ export const summary = (line: LineInfo): string => {
 		place && network
 			? `Ranked ${place} of ${RANKED_COUNT}, with a yearly return of ${range(network.low, network.high)}.`
 			: 'Not ranked.';
-	return `${distance(line.km)} in straight lines, ${line.stops.length} stops. ${ranking}`;
+	const real = line.projects.map(
+		({ name, status }) => `${name}: ${STATUSES[status].toLowerCase()}.`
+	);
+	return [
+		`${distance(line.km)} in straight lines, ${line.stops.length} stops.`,
+		ranking,
+		...real,
+	].join(' ');
 };
+
+const month = new Intl.DateTimeFormat('en-US', {
+	month: 'long',
+	year: 'numeric',
+	timeZone: 'UTC',
+});
+
+/** What is really happening on the line, with where that comes from. */
+const projectList = (line: LineInfo): HTMLElement[] =>
+	line.projects.map(({ name, status, note, source, asOf }) =>
+		el(
+			'div',
+			{ class: `project ${status}` },
+			el('p', {}, el('strong', {}, `${STATUSES[status]}: `), name),
+			el(
+				'p',
+				{ class: 'quiet' },
+				`${note} `,
+				el(
+					'a',
+					{ href: source, target: '_blank', rel: 'noopener' },
+					`Source, ${month.format(new Date(asOf))}`
+				)
+			)
+		)
+	);
 
 export const facts = (line: LineInfo): HTMLElement => {
 	const { place, network, alone, riders, longTripShare } = line.rank;
@@ -69,7 +103,8 @@ export const facts = (line: LineInfo): HTMLElement => {
 				el('dd', {}, value),
 			])
 		),
-		...(note ? [el('p', { class: 'note' }, note)] : [])
+		...(note ? [el('p', { class: 'note' }, note)] : []),
+		...projectList(line)
 	);
 };
 

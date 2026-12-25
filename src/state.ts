@@ -1,7 +1,14 @@
 // What the page is showing. Every view reads this and redraws when it changes,
 // so switching views keeps the zones shown and the line selected.
 
-import { GROUPS, type GroupKey, type LineInfo, lineById } from './catalog';
+import {
+	GROUPS,
+	type GroupKey,
+	type LineInfo,
+	lineById,
+	statusesOf,
+} from './catalog';
+import type { Status } from './data/projects';
 
 export type View = 'map' | 'list' | 'line';
 export const VIEWS: View[] = ['map', 'list', 'line'];
@@ -15,6 +22,8 @@ export interface State {
 	city: string;
 	/** An ISO 3166-2 code, or '' for all. */
 	subdivision: string;
+	/** Only lines with something at this stage, or '' for all. */
+	status: Status | '';
 }
 
 const phone = window.matchMedia('(max-width: 650px)');
@@ -37,6 +46,7 @@ let state: State = {
 	groups: new Set(GROUPS.map(({ key }) => key)),
 	city: '',
 	subdivision: '',
+	status: '',
 };
 export const getState = (): Readonly<State> => state;
 
@@ -61,15 +71,20 @@ export const fold = (text: string): string =>
 		.toLowerCase()
 		.trim();
 
-export const isFiltered = ({ city, subdivision }: State = state): boolean =>
-	Boolean(fold(city) || subdivision);
+export const isFiltered = ({
+	city,
+	subdivision,
+	status,
+}: State = state): boolean => Boolean(fold(city) || subdivision || status);
+export const NO_FILTER = { city: '', subdivision: '', status: '' } as const;
 
 export const matches = (
 	line: LineInfo,
-	{ city, subdivision }: State = state
+	{ city, subdivision, status }: State = state
 ): boolean => {
 	const text = fold(city);
 	return (
+		(!status || statusesOf(line).includes(status)) &&
 		(!subdivision ||
 			line.stops.some((stop) => stop.subdivision === subdivision)) &&
 		(!text || line.stops.some(({ name }) => fold(name).includes(text)))
@@ -101,12 +116,12 @@ export const select = (id: string | null) => {
 	update({
 		selected: line.id,
 		groups,
-		...(!matches(line) && { city: '', subdivision: '' }),
+		...(!matches(line) && NO_FILTER),
 	});
 };
 
 export const setFilter = (
-	filter: Partial<Pick<State, 'city' | 'subdivision'>>
+	filter: Partial<Pick<State, 'city' | 'subdivision' | 'status'>>
 ) => {
 	const next = { ...state, ...filter };
 	const line = lineById(next.selected);

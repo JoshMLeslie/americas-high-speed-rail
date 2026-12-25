@@ -46,6 +46,10 @@
 				</div>
 				<label for="state-filter">State</label>
 				<select id="state-filter"></select>
+				<label for="status-filter">Status</label>
+				<select id="status-filter">
+					<option value="">Any</option>
+				</select>
 				<label id="grouping"
 					><input type="checkbox" id="group-by-zone" checked />Group by
 					zone</label
@@ -152,6 +156,11 @@
 				<li><span class="sample local"></span>Local</li>
 				<li><span class="sample interstate"></span>Interstate</li>
 				<li><span class="sample country"></span>Country</li>
+				<li><span class="sample project operating"></span>Operating</li>
+				<li>
+					<span class="sample project construction"></span>Under construction
+				</li>
+				<li><span class="sample project planned"></span>Planned</li>
 			</ul>
 			<div id="line-dock" role="region" aria-label="Line">
 				<div id="line-controls">
@@ -196,6 +205,12 @@
 				Canada, which draws metros more tightly, so Canadian lines may rank a
 				little low. Elevations, which decide what counts as mountain track, are from
 				the Mapzen terrain tiles.
+			</p>
+			<h3>What is real</h3>
+			<p>
+				Pink bands mark real projects that reach 200 km/h (125 mph) on part of
+				the way, now or once built. Planned means a government is paying for the
+				work or has authorized it. Everything else is only proposed here.
 			</p>
 			<h3>Moving around</h3>
 			<p>

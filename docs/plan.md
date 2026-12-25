@@ -1,8 +1,8 @@
 # Americas HSR plan
 
-**Status:** reviewed and rechecked, 2026-12-24. Steps 1 to 4 are done. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
+**Status:** reviewed and rechecked, 2026-12-24. All five steps are done. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
 
-The map should answer three questions: where the lines go, which to build first, and which are already real. Today it answers the first, in part.
+The map should answer three questions: where the lines go, which to build first, and which are already real. 
 
 ## Decided
 
@@ -62,7 +62,7 @@ Each fact is stored once. Everything else is worked out from it.
 
 - **Stop:** `id`, `name`, `lat`, `lng`, and `subdivision` (ISO 3166-2).
 - **Line:** `id`, an ordered list of stop ids, and `trunk` where it is one.
-- **Segment override:** keyed by a pair of stop ids, holding only what differs from the default: `status`, `source`, `asOf`, and `railKm`.
+- **Project:** `name`, `status`, `note`, `source`, `asOf`, and the stops it links, in order. A segment on no project is only proposed.
 - **Metro:** population in millions, keyed by Census CSA code (CBSA where there is no CSA) or StatCan CMA code, with the one stop that anchors it. `npm run update-metros` rebuilds the table from the yearly estimates. CMAs are narrower than CSAs, and the page says so.
 
 Worked out, not stored:
@@ -77,7 +77,7 @@ Worked out, not stored:
 One script (`hsr-check`) fails when:
 
 - a stop does not resolve, two stops share a place, or a code is invalid
-- an override matches no segment
+- a project links stops with no segment between them, shares a segment with another, or has no source
 - the network is not connected, or a zone is not connected by segments with both stops in that zone
 - a zone has no trunk, or more than one
 - a metro has more than one anchor stop
@@ -135,7 +135,7 @@ return = annual profit / construction cost
 
 - Each pair of metros counts once, between anchor stops, over the shortest path through the network.
 - `pathKm` is the distance along that path. `fareKm` is the direct distance between the two metros, never more than the path. Trains cost money over the whole path, but a detour does not raise the fare. Levy charges one distance for both, except from Washington to Harrisburg. Without the split, a more direct line scores as a loss.
-- Both distances are the straight line times 1.11, which is Levy's 720 km from Boston to Washington over the map's 647. Levy's other pairs run from 1.05 to 1.14. A sourced `railKm` replaces it on the path.
+- Both distances are the straight line times 1.11, which is Levy's 720 km from Boston to Washington over the map's 647. Levy's other pairs run from 1.05 to 1.14.
 - Lines sort by return on the profit the full network loses without them, because that counts through traffic. Beside it is the return on the line alone, labelled as what it earns if nothing else is built.
 - The page shows how much of a line's profit comes from trips over 821 km, which is as far as Levy's Japanese data goes.
 
@@ -156,6 +156,12 @@ return = annual profit / construction cost
 **Acceptance:** with Levy's own populations and distances, the model gives 22.44 for New York to Washington, 4.82 for Boston to Washington, and 79.4 for the four Northeast metros together. The last one fails if a metro pair is counted twice.
 
 ### 5. Show what is real (`hsr-real`)
+
+Done 2026-12-24. `src/data/projects.ts` has nine projects, each with a source and a date.
+
+- A segment counts only if trains reach 200 km/h on part of it, now or once built.
+- Planned means a government is paying for the work or has authorized it.
+- Left out: Mexico City to Querétaro, where officials give top speeds of 160 to 165 km/h, and Dallas to Houston, with no backing that could be confirmed.
 
 Mark each segment operating, under construction, planned, or proposed. Every status except proposed needs a primary source and a date.
 

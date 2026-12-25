@@ -7,6 +7,7 @@ import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { iso31662 } from 'iso-3166';
 import { LINES } from '../src/data/lines';
 import { METROS } from '../src/data/metros';
+import { PROJECTS } from '../src/data/projects';
 import { STOPS, type StopId } from '../src/data/stops';
 import { TERRAIN } from '../src/data/terrain';
 import { ZONES, type ZoneId } from '../src/data/zones';
@@ -15,6 +16,7 @@ import {
 	countryOf,
 	kmBetween,
 	NETWORK_SEGMENTS,
+	segmentKey,
 	segmentsOf,
 	stopOf,
 	zoneOf,
@@ -106,7 +108,7 @@ for (const line of LINES) {
 	for (const [a, b] of segmentsOf(line)) {
 		if (a === b) failures.push(`stop follows itself: ${a} (${line.id})`);
 		const km = kmBetween(stopOf(a), stopOf(b));
-		segments.set([a, b].sort().join(' '), { a, b, km });
+		segments.set(segmentKey(a, b), { a, b, km });
 	}
 }
 
@@ -199,6 +201,22 @@ for (const key of costed) {
 }
 for (const key of Object.keys(TERRAIN)) {
 	if (!costed.has(key)) failures.push(`terrain for no segment: ${key}`);
+}
+
+// Real projects have to match segments, once each, and say where from.
+const onProject = new Set<string>();
+for (const project of PROJECTS) {
+	const { name, source, asOf } = project;
+	for (const [a, b] of segmentsOf(project)) {
+		const key = segmentKey(a, b);
+		if (!segments.has(key)) failures.push(`${name} has no segment: ${key}`);
+		if (onProject.has(key)) failures.push(`on two projects: ${key}`);
+		onProject.add(key);
+	}
+	if (!source.startsWith('https://')) failures.push(`${name} has no source`);
+	if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(asOf)) {
+		failures.push(`${name} has a bad date: ${asOf}`);
+	}
 }
 
 // The model has to give the numbers Levy published, from Levy's inputs.

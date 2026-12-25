@@ -2,9 +2,22 @@
 
 import ranks from 'virtual:ranking';
 import { LINES } from './data/lines';
+import {
+	type Project,
+	PROJECTS,
+	type Status,
+	STATUSES,
+} from './data/projects';
 import type { StopId } from './data/stops';
 import { ZONES, type ZoneId } from './data/zones';
-import { countryOf, kmBetween, segmentsOf, stopOf, zonesOf } from './network';
+import {
+	countryOf,
+	kmBetween,
+	segmentKey,
+	segmentsOf,
+	stopOf,
+	zonesOf,
+} from './network';
 import type { LineRank } from './ranking';
 import type { Line, Stop } from './types';
 
@@ -15,6 +28,8 @@ export interface Segment {
 	b: Stop;
 	km: number;
 	type: SegmentType;
+	/** The real project it is part of, if any. */
+	project: Project | undefined;
 }
 
 export type GroupKey = ZoneId | 'outside';
@@ -29,6 +44,7 @@ export interface LineInfo {
 	segments: Segment[];
 	km: number;
 	rank: LineRank;
+	projects: Project[];
 	/** A join is in both its zones. */
 	groups: GroupKey[];
 }
@@ -44,11 +60,23 @@ const segmentType = (a: Stop, b: Stop): SegmentType => {
 	return a.subdivision === b.subdivision ? 'local' : 'interstate';
 };
 
+const projectOf = new Map(
+	PROJECTS.flatMap((project) =>
+		segmentsOf(project).map(([a, b]) => [segmentKey(a, b), project])
+	)
+);
+
 const describe = (line: Line): LineInfo => {
 	const stops = line.stops.map(stopOf);
 	const segments = segmentsOf(line).map((pair): Segment => {
 		const [a, b] = pair.map(stopOf);
-		return { a, b, km: kmBetween(a, b), type: segmentType(a, b) };
+		return {
+			a,
+			b,
+			km: kmBetween(a, b),
+			type: segmentType(a, b),
+			project: projectOf.get(segmentKey(...pair)),
+		};
 	});
 	const zones = zonesOf(line);
 	return {
@@ -60,6 +88,9 @@ const describe = (line: Line): LineInfo => {
 		segments,
 		km: segments.reduce((sum, { km }) => sum + km, 0),
 		rank: ranks[line.id],
+		projects: [
+			...new Set(segments.flatMap(({ project }) => project ?? [])),
+		],
 		groups: zones.length ? zones : ['outside'],
 	};
 };
@@ -68,6 +99,25 @@ export const LINE_INFO: LineInfo[] = LINES.map(describe);
 
 /** How many lines the ranking could price. */
 export const RANKED_COUNT = LINE_INFO.filter(({ rank }) => rank.place).length;
+
+/** Furthest along first. */
+const PROGRESS: Status[] = ['operating', 'construction', 'planned'];
+/** Everything happening somewhere on a line. */
+export const statusesOf = ({ projects }: LineInfo): Status[] =>
+	PROGRESS.filter((status) =>
+		projects.some((project) => project.status === status)
+	);
+
+/** The furthest along, as 'Operating' or 'Part under construction'. */
+export const statusLabel = (
+	line: LineInfo
+): { status: Status; text: string } | undefined => {
+	const status = statusesOf(line).at(0);
+	if (!status) return undefined;
+	const name = STATUSES[status];
+	const whole = line.segments.every(({ project }) => project?.status === status);
+	return { status, text: whole ? name : `Part ${name.toLowerCase()}` };
+};
 
 const byId = new Map(LINE_INFO.map((line) => [line.id, line]));
 export const lineById = (id: string | null): LineInfo | undefined =>
