@@ -1,0 +1,11 @@
+import { NETWORK_SEGMENTS } from '../src/network';
+import { rankLines } from '../src/ranking';
+import { costClassOf } from '../src/ranking/costs';
+import { ridersBetween, tripsOn } from '../src/ranking/model';
+const levy = tripsOn([{ a: 'bos', b: 'ny', km: 360 }, { a: 'ny', b: 'phl', km: 140 }, { a: 'phl', b: 'was', km: 220 }], [{ id: 'bos', population: 8 }, { id: 'ny', population: 22 }, { id: 'phl', population: 7 }, { id: 'was', population: 10 }], () => Infinity);
+console.log(ridersBetween(22, 10, 360).toFixed(2), ridersBetween(8, 10, 720).toFixed(2), levy.reduce((s, t) => s + t.riders, 0).toFixed(1), 'B pkm', (levy.reduce((s, t) => s + t.riders * t.pathKm, 0) / 1000).toFixed(1), 'profit $M', levy.reduce((s, t) => s + t.profit, 0).toFixed(0));
+const c: Record<string, string[]> = {}; for (const s of NETWORK_SEGMENTS) (c[costClassOf(s) ?? 'none'] ??= []).push(s.key.replaceAll('us-', '')); for (const k in c) console.log(k, c[k].length); console.log(c.mountain.join('; '));
+const t = Date.now(); const r = rankLines(); console.log('ms', Date.now() - t);
+const p = (x: number | null | undefined) => (x == null ? '-' : (x * 100).toFixed(1) + '%');
+for (const [id, x] of Object.entries(r).filter(([, x]) => x.place).sort((a, b) => a[1].place! - b[1].place!)) console.log(String(x.place).padStart(3), id.padEnd(34), 'riders', x.riders.toFixed(1).padStart(6), 'net', p(x.network?.low).padStart(6), p(x.network?.high).padStart(6), 'alone', p(x.alone?.low).padStart(6), 'cost $B', (x.network!.cost.low / 1000).toFixed(1).padStart(6), 'long', p(x.longTripShare));
+console.log('unranked', Object.values(r).filter((x) => !x.place).length);

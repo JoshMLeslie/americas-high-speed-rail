@@ -1,9 +1,11 @@
 // Every line with the facts the views show, grouped the way the page lists them.
 
+import ranks from 'virtual:ranking';
 import { LINES } from './data/lines';
 import type { StopId } from './data/stops';
 import { ZONES, type ZoneId } from './data/zones';
 import { countryOf, kmBetween, segmentsOf, stopOf, zonesOf } from './network';
+import type { LineRank } from './ranking';
 import type { Line, Stop } from './types';
 
 export type SegmentType = 'local' | 'interstate' | 'country';
@@ -26,6 +28,7 @@ export interface LineInfo {
 	stops: Stop[];
 	segments: Segment[];
 	km: number;
+	rank: LineRank;
 	/** A join is in both its zones. */
 	groups: GroupKey[];
 }
@@ -56,11 +59,15 @@ const describe = (line: Line): LineInfo => {
 		stops,
 		segments,
 		km: segments.reduce((sum, { km }) => sum + km, 0),
+		rank: ranks[line.id],
 		groups: zones.length ? zones : ['outside'],
 	};
 };
 
 export const LINE_INFO: LineInfo[] = LINES.map(describe);
+
+/** How many lines the ranking could price. */
+export const RANKED_COUNT = LINE_INFO.filter(({ rank }) => rank.place).length;
 
 const byId = new Map(LINE_INFO.map((line) => [line.id, line]));
 export const lineById = (id: string | null): LineInfo | undefined =>
@@ -84,6 +91,15 @@ export const number = (value: number): string =>
 	Math.round(value).toLocaleString('en-US');
 export const distance = (km: number): string =>
 	`${number(km)} km, ${number(km * KM_TO_MI)} mi`;
+
+/** Millions of people, as '283M'. */
+export const millions = (value: number): string =>
+	`${value < 9.95 ? value.toFixed(1) : number(value)}M`;
+/** Millions of US dollars, as '$14.5B'. */
+export const billions = (value: number): string =>
+	`$${(value / 1000).toFixed(1)}B`;
+export const percent = (value: number): string =>
+	`${(value * 100).toFixed(1)}%`;
 
 const countryNames = new Intl.DisplayNames('en', { type: 'region' });
 /** What to write after a stop's name: 'MA', 'ON', or 'Mexico'. */

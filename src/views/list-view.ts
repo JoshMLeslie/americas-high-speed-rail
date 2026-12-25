@@ -1,6 +1,14 @@
 // Every line in a sortable list beside the map.
 
-import { GROUPS, type Group, type LineInfo, number } from '../catalog';
+import {
+	GROUPS,
+	type Group,
+	LINE_INFO,
+	type LineInfo,
+	millions,
+	number,
+	percent,
+} from '../catalog';
 import { subdivisionsWithLines } from '../network';
 import {
 	fold,
@@ -16,11 +24,15 @@ import {
 import { el, query } from '../util';
 import { facts, stopList } from './line-details';
 
-type SortKey = 'name' | 'km' | 'stops';
+type SortKey = 'name' | 'km' | 'riders' | 'return';
+/** Lines without a price sort below every line that has one. */
+const returnOf = ({ rank }: LineInfo) =>
+	rank.place ? (rank.network?.low ?? 0) : -1;
 const compare: Record<SortKey, (a: LineInfo, b: LineInfo) => number> = {
 	name: (a, b) => a.name.localeCompare(b.name),
 	km: (a, b) => a.km - b.km,
-	stops: (a, b) => a.stops.length - b.stops.length || a.km - b.km,
+	riders: (a, b) => a.rank.riders - b.rank.riders,
+	return: (a, b) => returnOf(a) - returnOf(b),
 };
 
 interface Row {
@@ -31,7 +43,8 @@ interface Row {
 }
 
 interface Section {
-	group: Group;
+	/** The list without zones has every line and no key. */
+	group: Omit<Group, 'key'> & { key: Group['key'] | null };
 	open: boolean;
 	head: HTMLElement;
 	toggle: HTMLButtonElement;
@@ -50,8 +63,9 @@ export const initListView = () => {
 	const stateSelect = query<HTMLSelectElement>('#state-filter');
 	const status = query('#list-status');
 
-	let sort: SortKey = 'name';
-	let ascending = true;
+	const grouping = query<HTMLInputElement>('#group-by-zone');
+	let sort: SortKey = 'return';
+	let ascending = false;
 	/** A join is listed under both zones, so only one of its rows opens. */
 	let openedIn: Section | null = null;
 
@@ -69,7 +83,16 @@ export const initListView = () => {
 				via
 			),
 			el('span', { class: 'number' }, number(line.km)),
-			el('span', { class: 'number' }, String(line.stops.length)),
+			el(
+				'span',
+				{ class: 'number' },
+				line.rank.place ? millions(line.rank.riders) : '–'
+			),
+			el(
+				'span',
+				{ class: 'number' },
+				line.rank.place ? percent(line.rank.network?.low ?? 0) : '–'
+			),
 			el(
 				'span',
 				{ class: 'bar', 'aria-hidden': 'true' },
@@ -81,7 +104,9 @@ export const initListView = () => {
 		return { line, item: el('li', {}, button), button, via };
 	};
 
-	const createSection = (group: Group): Section => {
+	const createSection = (group: Section['group']): Section => {
+		const { key } = group;
+		const listId = `lines-${key ?? 'all'}`;
 		const longest = Math.max(...group.lines.map(({ km }) => km));
 		const count = el('span', { class: 'quiet' });
 		const toggle = el(
@@ -89,7 +114,7 @@ export const initListView = () => {
 			{
 				type: 'button',
 				'aria-expanded': 'true',
-				'aria-controls': `lines-${group.key}`,
+				'aria-controls': listId,
 			},
 			el('span', { class: 'chevron', 'aria-hidden': 'true' }),
 			group.name,
@@ -97,7 +122,7 @@ export const initListView = () => {
 		);
 		const onMap = el('input', {
 			type: 'checkbox',
-			id: `on-map-${group.key}`,
+			id: `on-map-${key ?? 'all'}`,
 			'aria-label': `${group.name} on map`,
 		});
 		const section: Section = {
@@ -110,16 +135,16 @@ export const initListView = () => {
 				'div',
 				{ class: 'section-head' },
 				el('h2', {}, toggle),
-				el('label', {}, onMap, 'On map')
+				...(key ? [el('label', {}, onMap, 'On map')] : [])
 			),
-			body: el('ul', { id: `lines-${group.key}` }),
+			body: el('ul', { id: listId }),
 			rows: group.lines.map((line) => createRow(line, longest)),
 		};
 		toggle.onclick = () => {
 			section.open = !section.open;
 			refresh();
 		};
-		onMap.onchange = () => toggleGroup(group.key, onMap.checked);
+		if (key) onMap.onchange = () => toggleGroup(key, onMap.checked);
 		for (const { line, button } of section.rows) {
 			button.onclick = () => {
 				const isOpen = getState().selected === line.id && openedIn === section;
@@ -131,7 +156,11 @@ export const initListView = () => {
 		return section;
 	};
 
-	const sections = GROUPS.map(createSection);
+	const sections = [
+		...GROUPS,
+		{ key: null, name: 'All lines', lines: LINE_INFO },
+	].map(createSection);
+	const isListed = ({ group }: Section) => Boolean(group.key) === grouping.checked;
 	const clearFilters = el('button', { type: 'button' }, 'Clear filters');
 	const empty = el(
 		'div',
@@ -156,10 +185,14 @@ export const initListView = () => {
 		const { selected, groups, city, subdivision } = getState();
 		const holdsSelected = (section: Section) =>
 			section.rows.some(({ line }) => line.id === selected);
-		if (!openedIn || !holdsSelected(openedIn)) {
+		if (!openedIn || !holdsSelected(openedIn) || !isListed(openedIn)) {
 			openedIn =
-				sections.find((s) => holdsSelected(s) && groups.has(s.group.key)) ??
-				null;
+				sections.find(
+					(section) =>
+						isListed(section) &&
+						holdsSelected(section) &&
+						(!section.group.key || groups.has(section.group.key))
+				) ?? null;
 			if (openedIn) openedIn.open = true;
 		}
 
@@ -168,9 +201,9 @@ export const initListView = () => {
 			const { group, head, toggle, onMap, count, body, rows, open } = section;
 			const hits = rows.filter(({ line }) => matches(line));
 			for (const { line } of hits) found.add(line.id);
-			const on = groups.has(group.key);
-			head.hidden = !hits.length;
-			body.hidden = !hits.length || !open;
+			const on = !group.key || groups.has(group.key);
+			head.hidden = !hits.length || !isListed(section);
+			body.hidden = head.hidden || !open;
 			head.classList.toggle('off', !on);
 			body.classList.toggle('off', !on);
 			toggle.setAttribute('aria-expanded', String(open));
@@ -179,6 +212,7 @@ export const initListView = () => {
 				? `${hits.length} of ${rows.length}`
 				: `${rows.length} lines`;
 
+			if (!isListed(section)) continue;
 			for (const { line, item, button, via } of rows) {
 				item.hidden = !matches(line);
 				via.textContent = viaText(line);
@@ -218,11 +252,11 @@ export const initListView = () => {
 	const sortButtons =
 		document.querySelectorAll<HTMLButtonElement>('#sort button');
 	const applySort = () => {
-		for (const { body, rows } of sections) {
+		for (const { group, body, rows } of sections) {
 			const sorted = [...rows].sort(
 				(a, b) =>
 					// The backhaul leads its zone, whatever the order.
-					Number(b.line.trunk) - Number(a.line.trunk) ||
+					(group.key ? Number(b.line.trunk) - Number(a.line.trunk) : 0) ||
 					(ascending ? 1 : -1) * compare[sort](a.line, b.line)
 			);
 			body.append(...sorted.map(({ item }) => item));
@@ -267,6 +301,11 @@ export const initListView = () => {
 	clearFilters.onclick = () => {
 		cityInput.value = '';
 		setFilter({ city: '', subdivision: '' });
+	};
+
+	grouping.onchange = () => {
+		refresh();
+		reveal();
 	};
 
 	applySort();

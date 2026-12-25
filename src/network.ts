@@ -49,6 +49,25 @@ export const kmBetween = (a: Stop, b: Stop): number => {
 	return 2 * 6371 * Math.asin(Math.sqrt(h));
 };
 
+export interface NetworkSegment {
+	/** The two stop ids in order, so a shared segment has one key. */
+	key: string;
+	a: StopId;
+	b: StopId;
+}
+export const segmentKey = (a: StopId, b: StopId): string =>
+	[a, b].sort().join(' ');
+
+/** Every stretch of track once, however many lines use it. */
+export const NETWORK_SEGMENTS: NetworkSegment[] = [
+	...new Map(
+		LINES.flatMap(segmentsOf).map(([a, b]) => {
+			const key = segmentKey(a, b);
+			return [key, { key, a, b }];
+		})
+	).values(),
+];
+
 /** The subdivisions of a country that have a line, in order. */
 export const subdivisionsWithLines = (country: string): string[] => {
 	const found = new Set<string>();

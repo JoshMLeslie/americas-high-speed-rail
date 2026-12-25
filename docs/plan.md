@@ -1,6 +1,6 @@
 # Americas HSR plan
 
-**Status:** reviewed and rechecked, 2026-12-24. Steps 1 to 3 are done. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
+**Status:** reviewed and rechecked, 2026-12-24. Steps 1 to 4 are done. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
 
 The map should answer three questions: where the lines go, which to build first, and which are already real. Today it answers the first, in part.
 
@@ -60,10 +60,10 @@ Other lines outside the six zones (Canada, Mexico, Central America, and South Am
 
 Each fact is stored once. Everything else is worked out from it.
 
-- **Stop:** `id`, `name`, `lat`, `lng`, `subdivision` (ISO 3166-2), and `metro` where the stop is that metro's anchor.
+- **Stop:** `id`, `name`, `lat`, `lng`, and `subdivision` (ISO 3166-2).
 - **Line:** `id`, an ordered list of stop ids, and `trunk` where it is one.
-- **Segment override:** keyed by a pair of stop ids, holding only what differs from the default: `status`, `source`, `asOf`, `costClass`, and `railKm`.
-- **Metro:** population in millions, keyed by Census CSA code (CBSA where there is no CSA) or StatCan CMA code, with source and year. CMAs are narrower than CSAs, and the page says so.
+- **Segment override:** keyed by a pair of stop ids, holding only what differs from the default: `status`, `source`, `asOf`, and `railKm`.
+- **Metro:** population in millions, keyed by Census CSA code (CBSA where there is no CSA) or StatCan CMA code, with the one stop that anchors it. `npm run update-metros` rebuilds the table from the yearly estimates. CMAs are narrower than CSAs, and the page says so.
 
 Worked out, not stored:
 
@@ -123,6 +123,8 @@ Done 2026-12-24.
 
 ### 4. Rank lines (`hsr-rank`)
 
+Done 2026-12-24. The build works the ranking out once (`src/ranking/`), and the check fails if the model stops matching Levy's published numbers.
+
 **Riders** use Alon Levy's model, with populations in millions and riders in millions a year:
 
 ```text
@@ -146,7 +148,9 @@ return = annual profit / construction cost
 | Mountain or tunnel | 50, which Levy calls a pure guess | 245 |
 
 - Lines rank on the Levy column. The California column shows what happens if costs run high.
-- **Classes (`hsr-class`):** assign them to the trunks and to joins in the USA and Canada first, then to feeders. A line ranks only when every segment has one. Until then it shows as "not ranked yet".
+- **Classes (`hsr-class`):** worked out from measured terrain, not picked by hand. A segment is mountain track when the ground along it climbs and falls 15 m or more per km, which separates the known mountain routes from the known flat ones. Segments under 50 km have too few samples to judge, so they count as flat. Fresno to San Jose is mountain track anyway, because it is mostly valley and then a pass that needs tunnels. Only Boston to Washington counts as upgraded.
+- The straight line crosses hills a real route would go around, so this overstates some lines.
+- A line that shares track counts only its own when the network loses it, for both profit and cost.
 - Nothing is shown outside the USA and Canada.
 
 **Acceptance:** with Levy's own populations and distances, the model gives 22.44 for New York to Washington, 4.82 for Boston to Washington, and 79.4 for the four Northeast metros together. The last one fails if a metro pair is counted twice.

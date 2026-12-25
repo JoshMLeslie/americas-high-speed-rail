@@ -2,7 +2,6 @@
 
 import type L from 'leaflet';
 import {
-	distance,
 	GROUPS,
 	type LineInfo,
 	lineById,
@@ -12,7 +11,7 @@ import {
 import { coordOf } from '../network';
 import { getState, isPhone, onChange, onPhoneChange, select } from '../state';
 import { el, query } from '../util';
-import { stopList } from './line-details';
+import { stopList, summary } from './line-details';
 import { SEGMENT_STYLE } from './network-layer';
 
 const STRIP = {
@@ -77,7 +76,7 @@ const svgLine = (
 export const initLineView = (map: L.Map) => {
 	const picker = query<HTMLSelectElement>('#line-picker');
 	const strip = query('#line-strip');
-	const summary = query('#line-summary');
+	const summaryText = query('#line-summary');
 
 	for (const { name, lines } of SECTIONS) {
 		const section = el('optgroup', { label: name });
@@ -169,7 +168,7 @@ export const initLineView = (map: L.Map) => {
 			return;
 		}
 		picker.value = line.id;
-		summary.textContent = `Straight-line distance ${distance(line.km)}. ${line.stops.length} stops. Cost not estimated yet.`;
+		summaryText.textContent = summary(line);
 		strip.classList.toggle('as-list', isPhone());
 		if (isPhone()) strip.replaceChildren(stopList(line));
 		else drawStrip(line);

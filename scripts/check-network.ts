@@ -3,21 +3,27 @@
 // A line that names a missing stop is a type error, so tsc catches that one.
 
 import { readFileSync } from 'node:fs';
-import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
+import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { iso31662 } from 'iso-3166';
 import { LINES } from '../src/data/lines';
+import { METROS } from '../src/data/metros';
 import { STOPS, type StopId } from '../src/data/stops';
+import { TERRAIN } from '../src/data/terrain';
 import { ZONES, type ZoneId } from '../src/data/zones';
 import {
 	coordOf,
 	countryOf,
 	kmBetween,
+	NETWORK_SEGMENTS,
 	segmentsOf,
 	stopOf,
 	zoneOf,
 	zonesOf,
 } from '../src/network';
-import type { Coord, Stop } from '../src/types';
+import { hasCost } from '../src/ranking/costs';
+import { ridersBetween, tripsOn } from '../src/ranking/model';
+import type { Stop } from '../src/types';
+import { contains } from './geometry';
 
 const SAME_PLACE_KM = 1;
 /** The same name this close together is one city entered twice. */
@@ -49,16 +55,6 @@ for (const [i, [idA, a]] of stops.entries()) {
 }
 
 // A stop inside another state's boundary is filed under the wrong one.
-const inRing = ([lat, lng]: Coord, ring: Position[]) => {
-	let inside = false;
-	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-		const [xi, yi] = ring[i];
-		const [xj, yj] = ring[j];
-		if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi)
-			inside = !inside;
-	}
-	return inside;
-};
 /** Codes for the names the boundary files leave without one. */
 const MISSING_CODES: Record<string, string> = {
 	Coahuila: 'MX-COA',
@@ -89,16 +85,7 @@ for (const [country, file] of [
 	for (const [id, stop] of stops) {
 		if (countryOf(stop) !== country) continue;
 		const at = coordOf(stop);
-		const home = features.find(({ geometry }) => {
-			const polygons =
-				geometry.type === 'Polygon'
-					? [geometry.coordinates]
-					: geometry.coordinates;
-			return polygons.some(
-				([outer, ...holes]) =>
-					inRing(at, outer) && !holes.some((hole) => inRing(at, hole))
-			);
-		});
+		const home = features.find(({ geometry }) => contains(geometry, at));
 		// Coastal stops can fall just outside a simplified shoreline.
 		if (!home) continue;
 		const { NAME_1, ISO_1 } = home.properties;
@@ -192,6 +179,55 @@ for (const { a, b, km } of segments.values()) {
 	failures.push(
 		`runs beside another path: ${a} to ${b} (${(detour / km).toFixed(2)} times the length)`
 	);
+}
+
+// Metros and terrain, which the ranking needs to be complete.
+const anchors = new Set<StopId>();
+const metroCodes = new Set<string>();
+for (const { code, anchor } of METROS) {
+	if (anchors.has(anchor)) failures.push(`anchor for two metros: ${anchor}`);
+	if (metroCodes.has(code)) failures.push(`metro listed twice: ${code}`);
+	if (!neighbours.has(anchor)) failures.push(`no line at anchor: ${anchor}`);
+	anchors.add(anchor);
+	metroCodes.add(code);
+}
+const costed = new Set(NETWORK_SEGMENTS.filter(hasCost).map(({ key }) => key));
+for (const key of costed) {
+	if (!(key in TERRAIN)) {
+		failures.push(`no terrain, so run npm run update-terrain: ${key}`);
+	}
+}
+for (const key of Object.keys(TERRAIN)) {
+	if (!costed.has(key)) failures.push(`terrain for no segment: ${key}`);
+}
+
+// The model has to give the numbers Levy published, from Levy's inputs.
+const northeast = tripsOn(
+	[
+		{ a: 'Boston', b: 'New York', km: 360 },
+		{ a: 'New York', b: 'Philadelphia', km: 140 },
+		{ a: 'Philadelphia', b: 'Washington', km: 220 },
+	],
+	[
+		{ id: 'Boston', population: 8 },
+		{ id: 'New York', population: 22 },
+		{ id: 'Philadelphia', population: 7 },
+		{ id: 'Washington', population: 10 },
+	],
+	() => Infinity
+);
+const added = (value: (trips: (typeof northeast)[number]) => number) =>
+	northeast.reduce((sum, trips) => sum + value(trips), 0);
+for (const [name, found, published] of [
+	['New York to Washington riders', ridersBetween(22, 10, 360), 22.44],
+	['Boston to Washington riders', ridersBetween(8, 10, 720), 4.82],
+	['Northeast riders', added(({ riders }) => riders), 79.4],
+	['Northeast profit', added(({ profit }) => profit) / 1000, 1.7],
+] as const) {
+	const digits = String(published).split('.')[1].length;
+	if (found.toFixed(digits) !== published.toFixed(digits)) {
+		failures.push(`${name}: ${found.toFixed(digits)}, not ${published}`);
+	}
 }
 
 const total = [...segments.values()].reduce((sum, { km }) => sum + km, 0);

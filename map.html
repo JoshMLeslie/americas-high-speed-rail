@@ -46,13 +46,18 @@
 				</div>
 				<label for="state-filter">State</label>
 				<select id="state-filter"></select>
+				<label id="grouping"
+					><input type="checkbox" id="group-by-zone" checked />Group by
+					zone</label
+				>
 			</div>
 			<p id="list-status" class="visually-hidden" role="status"></p>
 			<div id="list">
 				<div id="sort" class="columns" role="group" aria-label="Sort lines">
 					<button type="button" data-sort="name">Name</button>
 					<button type="button" data-sort="km" class="number">km</button>
-					<button type="button" data-sort="stops" class="number">Stops</button>
+					<button type="button" data-sort="riders" class="number">Riders</button>
+					<button type="button" data-sort="return" class="number">Return</button>
 				</div>
 			</div>
 		</main>
@@ -169,6 +174,29 @@
 				Select a line in the list or on the map for its distance and stops. The
 				address then links to that line.
 			</p>
+			<h3>How lines are ranked</h3>
+			<p>
+				<strong>Riders</strong> come from Alon Levy's
+				<a
+					href="https://pedestrianobservations.com/2020/02/13/metcalfes-law-for-high-speed-rail/"
+					target="_blank"
+					>model of high-speed rail</a
+				>, using the size of each pair of metros and the distance between them.
+				<strong>Return</strong> is the yearly profit the whole network would
+				lose without the line, over what the line costs to build.
+			</p>
+			<p>
+				Costs are rough. The low figure is Levy's from 2020, and the high one is
+				what California expects to pay. Only lines in the USA and Canada have
+				costs, so only those are ranked. The model comes mostly from trips under
+				821 km, so longer ones are a guess.
+			</p>
+			<p>
+				Populations are 2025 estimates from the US Census Bureau and Statistics
+				Canada. Elevations, which decide what counts as mountain track, are from
+				the Mapzen terrain tiles.
+			</p>
+			<h3>Moving around</h3>
 			<p>
 				<strong>Arrow keys</strong> or <strong>W, A, S, and D</strong> move the
 				map after a click on it. <strong>Right click</strong> shows the

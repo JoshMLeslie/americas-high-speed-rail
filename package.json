@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
+    "dev": "vite --configLoader bundle",
+    "build": "tsc && vite build --configLoader bundle",
+    "preview": "vite preview --configLoader bundle",
     "check": "tsx scripts/check-network.ts",
     "lint": "eslint .",
+    "update-metros": "tsx scripts/update-metros.ts",
+    "update-terrain": "tsx scripts/update-terrain.ts",
     "add-census-pop": "tsx scripts/update-county-population.ts"
   },
   "dependencies": {
