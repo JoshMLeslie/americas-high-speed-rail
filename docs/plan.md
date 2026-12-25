@@ -161,7 +161,7 @@ Mark each segment operating, under construction, planned, or proposed. Every sta
 ## Open
 
 - **Trunks:** which cities each backhaul runs through. The table is a first proposal.
-- **Layout:** which `/triui` direction to build.
+- **Layout:** Josh likes all three `/triui` directions and floated a view setting. Proposed: Map, List, and Line views over one shared selection, so switching keeps the zones shown and the corridor open. List is the default on desktop and Map on phones.
 
 ## Out of scope
 
