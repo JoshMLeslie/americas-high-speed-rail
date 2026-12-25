@@ -67,108 +67,156 @@
 		</main>
 
 		<section id="map-side" aria-label="Map">
-			<div id="zone-bar" role="group" aria-label="Zones on map"></div>
-			<div id="measure-bar" hidden>
-				<p id="measure-message" role="status"></p>
-				<button type="button" id="measure-restart">Start over</button>
-				<button type="button" id="measure-done">Done</button>
+			<div id="toolbar" role="group" aria-label="Map controls">
+				<div class="tools">
+					<div class="holder">
+						<button type="button" data-menu="zones-menu">
+							<span>Zones</span>
+							<span class="state" id="zones-state"></span>
+						</button>
+						<div class="menu" id="zones-menu" hidden>
+							<div class="menu-head">
+								<h2>Zones</h2>
+								<button type="button" class="menu-close">Close</button>
+							</div>
+							<div id="zone-rows" role="group" aria-label="Zones on map"></div>
+							<button type="button" id="zones-all">Show all</button>
+						</div>
+					</div>
+					<div class="holder">
+						<button type="button" data-menu="layers-menu">
+							<span>Layers</span>
+							<span class="state" id="layers-state"></span>
+						</button>
+						<div class="menu" id="layers-menu" hidden>
+							<div class="menu-head">
+								<h2>Layers</h2>
+								<button type="button" class="menu-close">Close</button>
+							</div>
+							<div class="checks">
+								<label
+									><input type="checkbox" id="show-labels" />City labels</label
+								>
+								<label
+									><input type="checkbox" id="show-outlines" />Zone
+									outlines</label
+								>
+								<label
+									><input type="checkbox" id="show-major-cities" />Largest US
+									cities</label
+								>
+								<label
+									><input type="checkbox" id="show-counties" />US county
+									population</label
+								>
+							</div>
+							<p id="layers-message" role="status"></p>
+							<div class="choice">
+								<label for="base-layer">Base layer</label>
+								<select id="base-layer">
+									<option value="map">Map</option>
+									<option value="topographic">Topographic</option>
+								</select>
+							</div>
+						</div>
+					</div>
+					<div class="holder">
+						<button type="button" data-menu="boundaries-menu">
+							<span>Boundaries</span>
+							<span class="state" id="boundaries-state"></span>
+						</button>
+						<div class="menu" id="boundaries-menu" hidden>
+							<div class="menu-head">
+								<h2>Boundaries</h2>
+								<button type="button" class="menu-close">Close</button>
+							</div>
+							<div
+								class="checks"
+								id="boundaries"
+								role="group"
+								aria-label="Boundaries on map"
+							>
+								<label><input type="checkbox" value="canada" />Canada</label>
+								<label><input type="checkbox" value="usa" />USA</label>
+								<label><input type="checkbox" value="mexico" />Mexico</label>
+								<label
+									><input type="checkbox" value="central-america" />Central
+									America</label
+								>
+								<label
+									><input type="checkbox" value="south-america" />South
+									America</label
+								>
+							</div>
+							<p id="boundary-message" role="status"></p>
+							<div class="choice">
+								<label for="boundary-detail">Detail</label>
+								<select id="boundary-detail">
+									<option value="country">Country</option>
+									<option value="state" selected>State</option>
+								</select>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="tools" id="act">
+					<div class="holder" id="go">
+						<button type="button" data-menu="go-menu" data-phone-only>
+							<span>Go to</span>
+						</button>
+						<div class="menu" id="go-menu">
+							<div class="menu-head">
+								<h2>Go to</h2>
+								<button type="button" class="menu-close">Close</button>
+							</div>
+							<form id="place-form" novalidate>
+								<label for="place" class="visually-hidden"
+									>Place or coordinate</label
+								>
+								<input
+									type="text"
+									id="place"
+									autocomplete="off"
+									spellcheck="false"
+									placeholder="Place or coordinate"
+								/>
+								<button>Go</button>
+							</form>
+							<div id="place-answer">
+								<p id="place-message" role="status"></p>
+								<ul id="place-results"></ul>
+							</div>
+						</div>
+					</div>
+					<button type="button" id="measure">Measure</button>
+				</div>
+				<div id="undo">
+					<button type="button" id="pin-remove" hidden>Remove marker</button>
+					<button type="button" id="clear-filter" hidden></button>
+				</div>
+				<div id="measure-bar" role="group" aria-label="Measure" hidden>
+					<p id="measure-message" role="status"></p>
+					<button type="button" id="measure-restart">Start over</button>
+					<button type="button" id="measure-done">Done</button>
+				</div>
 			</div>
 			<div id="map-frame">
 				<div id="map"></div>
-				<button
-					type="button"
-					id="options-button"
-					aria-expanded="false"
-					aria-controls="options"
-				>
-					Map options
-				</button>
-				<div id="options" role="region" aria-label="Map options" hidden>
-					<div class="options-head">
-						<h2>Map options</h2>
-						<button type="button" id="options-close">Close</button>
-					</div>
-					<form id="place-form" novalidate>
-						<label for="place">Find a place</label>
-						<div class="inline">
-							<input type="text" id="place" autocomplete="off" />
-							<button>Find</button>
-						</div>
-						<p id="place-message" role="status"></p>
-						<ul id="place-results"></ul>
-					</form>
-					<form id="coordinate-form" novalidate>
-						<label for="coordinate">Coordinate (latitude, longitude)</label>
-						<div class="inline">
-							<input type="text" id="coordinate" autocomplete="off" />
-							<button>Go</button>
-						</div>
-						<p id="coordinate-message" role="status"></p>
-					</form>
-					<div id="pin" hidden>
-						<span id="pin-name"></span>
-						<button type="button" id="pin-remove">Remove marker</button>
-					</div>
-					<button type="button" id="measure">Measure distance</button>
-					<div class="checks">
-						<label><input type="checkbox" id="show-labels" />City labels</label>
-						<label
-							><input type="checkbox" id="show-outlines" />Zone outlines</label
-						>
-						<label
-							><input type="checkbox" id="show-major-cities" />Largest US
-							cities</label
-						>
-						<label
-							><input type="checkbox" id="show-county-heatmap" />US county
-							population</label
-						>
-					</div>
-					<fieldset id="boundaries">
-						<legend>Boundaries</legend>
-						<div class="checks">
-							<label><input type="checkbox" value="canada" />Canada</label>
-							<label><input type="checkbox" value="usa" />USA</label>
-							<label><input type="checkbox" value="mexico" />Mexico</label>
-							<label
-								><input type="checkbox" value="central-america" />Central
-								America</label
-							>
-							<label
-								><input type="checkbox" value="south-america" />South
-								America</label
-							>
-						</div>
-						<div class="inline">
-							<label for="boundary-detail">Detail</label>
-							<select id="boundary-detail">
-								<option value="country">Country</option>
-								<option value="state" selected>State</option>
-							</select>
-						</div>
-						<p id="boundary-message" role="status"></p>
-					</fieldset>
-					<div class="inline">
-						<label for="base-layer">Base layer</label>
-						<select id="base-layer">
-							<option value="map">Map</option>
-							<option value="topographic">Topographic</option>
-						</select>
-					</div>
-				</div>
 				<div id="line-card" role="region" aria-label="Selected line" hidden></div>
 			</div>
-			<ul id="legend" aria-label="Legend">
-				<li><span class="sample backhaul"></span>Backhaul</li>
-				<li><span class="sample local"></span>Local</li>
-				<li><span class="sample interstate"></span>Interstate</li>
-				<li><span class="sample country"></span>Country</li>
-				<li><span class="sample project operating"></span>Operating</li>
-				<li>
-					<span class="sample project construction"></span>Under construction
-				</li>
-				<li><span class="sample project planned"></span>Planned</li>
-			</ul>
+			<button
+				type="button"
+				id="key-button"
+				data-menu="key"
+				data-phone-only
+				aria-label="Key"
+			></button>
+			<div id="key" role="region" aria-label="Key">
+				<div class="menu-head">
+					<h2>Key</h2>
+					<button type="button" class="menu-close">Close</button>
+				</div>
+			</div>
 			<div id="line-dock" role="region" aria-label="Line">
 				<div id="line-controls">
 					<button type="button" id="line-previous">Previous</button>
@@ -211,7 +259,8 @@
 				Populations are 2025 estimates from the US Census Bureau and Statistics
 				Canada, which draws metros more tightly, so Canadian lines may rank a
 				little low. Elevations, which decide what counts as mountain track, are from
-				the Mapzen terrain tiles. Boundaries are from Natural Earth.
+				the Mapzen terrain tiles. Counties are from the Census Bureau, and
+				other boundaries are from Natural Earth.
 			</p>
 			<h3>What is real</h3>
 			<p>

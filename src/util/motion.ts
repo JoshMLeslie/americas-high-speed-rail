@@ -1,6 +1,6 @@
 // Movement and fades, all skipped for people who ask for less motion.
 
-import type L from 'leaflet';
+import L from 'leaflet';
 
 const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const canMove = (): boolean => !lessMotion.matches;
@@ -25,17 +25,46 @@ export const flyTo = (map: L.Map, at: L.LatLngExpression, zoom: number) => {
 	map.flyTo(at, zoom, { duration: FLY_SECONDS });
 };
 
+export interface FrameOptions {
+	paddingTopLeft: [number, number];
+	paddingBottomRight: [number, number];
+	minZoom?: number;
+	maxZoom: number;
+}
+
+/** Where the map has to be to show some bounds clear of whatever covers it. */
+const frameFor = (
+	map: L.Map,
+	bounds: L.LatLngBounds,
+	{ paddingTopLeft, paddingBottomRight, minZoom = 0, maxZoom }: FrameOptions
+): [L.LatLng, number] => {
+	const [start, end] = [L.point(paddingTopLeft), L.point(paddingBottomRight)];
+	const fits = map.getBoundsZoom(bounds, false, start.add(end));
+	const zoom = Math.min(maxZoom, Math.max(minZoom, fits));
+	const middle = map
+		.project(bounds.getSouthWest(), zoom)
+		.add(map.project(bounds.getNorthEast(), zoom))
+		.divideBy(2)
+		.add(end.subtract(start).divideBy(2));
+	return [map.unproject(middle, zoom), zoom];
+};
+
+export const jumpToBounds = (
+	map: L.Map,
+	bounds: L.LatLngBounds,
+	options: FrameOptions
+) => {
+	const [center, zoom] = frameFor(map, bounds, options);
+	map.setView(center, zoom, { animate: false });
+};
+
 export const flyToBounds = (
 	map: L.Map,
 	bounds: L.LatLngBounds,
-	options: L.FitBoundsOptions
+	options: FrameOptions
 ) => {
-	if (!canMove()) {
-		map.fitBounds(bounds, { ...options, animate: false });
-		return;
-	}
-	markFlight(map);
-	map.flyToBounds(bounds, { ...options, duration: FLY_SECONDS });
+	const [center, zoom] = frameFor(map, bounds, options);
+	flyTo(map, center, zoom);
 };
 
 /** @returns when the fade is over, which is at once when motion is off */

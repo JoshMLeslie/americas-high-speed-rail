@@ -106,7 +106,7 @@ button:hover {
 	background: var(--soft);
 }
 button[aria-pressed='true'],
-#options-button[aria-expanded='true'] {
+#toolbar button[aria-expanded='true'] {
 	border-color: var(--ink);
 	background: var(--ink);
 	color: #ffffff;
@@ -183,6 +183,8 @@ header a {
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
+	position: relative;
+	container: map-side / inline-size;
 }
 #line-dock {
 	display: none;
@@ -193,7 +195,7 @@ body[data-view='list'] #list-panel {
 body[data-view='list'] #map-side {
 	grid-column: 2;
 }
-body[data-view='list'] #zone-bar,
+body[data-view='list'] #clear-filter,
 body[data-view='list'] #line-card,
 body[data-view='line'] #line-card {
 	display: none;
@@ -470,28 +472,205 @@ body[data-view='line'] #line-dock {
 	text-align: left;
 }
 
-/* Map */
-#zone-bar {
+/* Toolbar */
+#toolbar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	align-items: center;
+	gap: 8px 12px;
 	padding: 8px var(--gutter);
 	border-bottom: 1px solid var(--edge);
 }
-#zone-bar .clear {
+.tools {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+#act {
+	gap: 12px;
+}
+#act,
+#measure-bar {
+	padding-left: 12px;
+	border-left: 1px solid var(--rule);
+}
+/* The toolbar wraps here, so there is nothing to divide. */
+@container map-side (max-width: 860px) {
+	#act,
+	#measure-bar {
+		padding-left: 0;
+		border-left: 0;
+	}
+}
+.holder {
+	position: relative;
+}
+.holder > button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+/* An arrow on whatever opens something */
+button[data-menu]::after {
+	content: '';
+	flex: none;
+	width: 7px;
+	height: 7px;
+	margin: -4px 2px 0;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+button[data-menu][aria-expanded='true']::after {
+	margin-top: 4px;
+	transform: rotate(225deg);
+}
+.state {
+	min-width: 38px;
+	color: var(--quiet);
+	text-align: left;
+}
+.state.on {
+	color: var(--ink);
+	font-weight: 700;
+}
+#zones-state {
+	min-width: 46px;
+}
+[aria-expanded='true'] .state {
+	color: inherit;
+}
+.menu {
+	position: absolute;
+	z-index: 20;
+	top: calc(100% + 8px);
+	left: 0;
+	display: grid;
+	gap: 12px;
+	width: max-content;
+	min-width: 100%;
+	padding: var(--gutter);
+	border: 1px solid var(--edge);
+	border-radius: 3px;
+	background: #ffffff;
+}
+.menu-head {
+	display: none;
+}
+.menu p {
+	max-width: 200px;
+}
+.menu p:empty,
+#place-results:empty {
+	display: none;
+}
+.checks {
+	display: grid;
+}
+.checks label,
+.zone-row label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 28px;
+	cursor: pointer;
+}
+.zone-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.zone-row label {
+	flex: 1;
+}
+.zone-row button {
+	height: 28px;
+	margin-right: -8px;
+}
+button:disabled {
+	border-color: var(--rule);
+	background: none;
+	color: var(--quiet);
+	cursor: default;
+}
+.choice {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--rule);
+}
+#place-form {
+	display: flex;
+	gap: 6px;
+}
+#place {
+	width: 210px;
+}
+#place::placeholder {
+	color: var(--quiet);
+	opacity: 1;
+}
+@media (min-width: 651px) {
+	/* On the page, not in a menu */
+	button[data-phone-only] {
+		display: none;
+	}
+	#go-menu {
+		position: static;
+		display: block;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+	}
+	#place-answer:has(p:not(:empty), li) {
+		position: absolute;
+		z-index: 20;
+		top: calc(100% + 8px);
+		left: 0;
+		display: grid;
+		gap: 8px;
+		width: 260px;
+		max-height: 50vh;
+		padding: var(--gutter);
+		border: 1px solid var(--edge);
+		border-radius: 3px;
+		background: #ffffff;
+		overflow-y: auto;
+	}
+}
+#place-results {
+	display: grid;
+	gap: 4px;
+}
+#place-results button {
+	width: 100%;
+	height: auto;
+	padding-block: 6px;
+	text-align: left;
+	white-space: normal;
+}
+#undo {
+	display: flex;
+	gap: 6px;
 	margin-left: auto;
 }
 #measure-bar {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 6px var(--gutter);
-	border-bottom: 1px solid var(--edge);
+	gap: 6px;
 }
 #measure-message {
-	margin-right: auto;
+	min-width: 176px;
 	font-weight: 600;
 }
+/* Measuring takes the place of the other actions, so nothing moves. */
+#toolbar:has(#measure-bar:not([hidden])) :is(#act, #undo) {
+	display: none;
+}
+
+/* Map */
 #map-frame {
 	position: relative;
 	flex: 1;
@@ -503,9 +682,12 @@ body[data-view='line'] #line-dock {
 	z-index: 0;
 	font: inherit;
 }
-#map.measuring,
-#map.measuring .leaflet-interactive {
+#map.measuring {
 	cursor: crosshair;
+}
+/* Every click is a point to measure, whatever is under it. */
+#map.measuring .leaflet-interactive {
+	pointer-events: none !important;
 }
 @media (prefers-reduced-motion: no-preference) {
 	.leaflet-network-pane,
@@ -543,82 +725,18 @@ body[data-view='line'] #line-dock {
 	font-size: 13px;
 	font-weight: 700;
 }
-#options-button {
-	position: absolute;
-	z-index: 3;
-	top: 10px;
-	right: 10px;
-}
-#options,
 #line-card {
 	position: absolute;
 	z-index: 2;
+	top: 10px;
 	right: 10px;
+	width: 340px;
+	max-height: calc(100% - 42px);
+	padding: 0 var(--gutter) 16px;
 	border: 1px solid var(--edge);
 	border-radius: 3px;
 	background: #ffffff;
 	overflow-y: auto;
-}
-#options {
-	z-index: 3;
-	top: 48px;
-	display: grid;
-	gap: 14px;
-	width: 300px;
-	max-height: calc(100% - 78px);
-	padding: var(--gutter);
-}
-.options-head {
-	display: none;
-}
-#options form,
-#boundaries {
-	display: grid;
-	gap: 6px;
-}
-#options form > label,
-#boundaries legend {
-	font-weight: 600;
-}
-#options p:empty,
-#place-results:empty {
-	display: none;
-}
-#place-results {
-	display: grid;
-	gap: 4px;
-}
-#place-results button {
-	width: 100%;
-	height: auto;
-	padding-block: 6px;
-	text-align: left;
-	white-space: normal;
-}
-#pin {
-	display: grid;
-	gap: 6px;
-}
-.checks {
-	display: grid;
-	gap: 8px;
-}
-#boundaries .checks {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 14px;
-}
-.checks label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	cursor: pointer;
-}
-#line-card {
-	top: 48px;
-	width: 340px;
-	max-height: calc(100% - 78px);
-	padding: 0 var(--gutter) 16px;
 }
 .card-head {
 	position: sticky;
@@ -635,49 +753,45 @@ body[data-view='line'] #line-dock {
 	font-size: 16px;
 }
 
-#legend {
+/* Key */
+#key {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 2px 18px;
-	padding: 5px var(--gutter);
+	gap: 5px 28px;
+	padding: 7px var(--gutter);
 	border-top: 1px solid var(--edge);
 	font-size: 13px;
 }
-#legend li {
+#key section,
+#key ul {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px 14px;
+}
+#key h3 {
+	font-size: 13px;
+}
+#key li {
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	white-space: nowrap;
 }
 .sample {
-	width: 28px;
-	border-top: 4px solid var(--local);
+	flex: none;
 }
-.sample.backhaul {
-	border-top: 8px solid var(--quiet);
+.means {
+	color: var(--quiet);
 }
-.sample.interstate {
-	border-top: 4px dotted var(--interstate);
-}
-.sample.country {
-	border-top: 4px dashed var(--country);
-}
-.sample.project {
-	margin: 0;
-	padding: 0;
-	border: 0;
-	border-top: 8px solid var(--project);
-}
-.sample.construction {
-	height: 8px;
-	border: 0;
-	background: repeating-linear-gradient(
-		to right,
-		var(--project) 0 6px,
-		transparent 6px 10px
-	);
-}
-.sample.project.planned {
-	opacity: 0.35;
+@container map-side (max-width: 1240px) {
+	#key {
+		column-gap: 22px;
+	}
+	.means,
+	.words {
+		display: none !important;
+	}
 }
 
 /* Line view */
@@ -809,29 +923,184 @@ dialog h2 {
 		margin-top: 14px;
 	}
 
-	#zone-bar {
+	/* The toolbar moves to the bottom, and each menu is a sheet above it. */
+	#map-frame {
+		order: 1;
+	}
+	#key-button {
+		order: 2;
+	}
+	#line-dock {
+		order: 3;
+	}
+	#toolbar {
+		order: 4;
+		flex: none;
 		flex-wrap: nowrap;
-		overflow-x: auto;
+		gap: 0;
+		height: 53px;
+		padding: 0;
+		border-top: 1px solid var(--edge);
+		border-bottom: 0;
 	}
-	#zone-bar .clear {
-		order: -1;
-		margin: 0;
-	}
-	#options {
-		inset: 0;
-		align-content: start;
-		width: auto;
-		max-height: none;
+	.tools,
+	#act {
+		flex: 3 1 auto;
+		align-self: stretch;
+		align-items: stretch;
+		gap: 0;
+		padding: 0;
 		border: 0;
-		border-radius: 0;
 	}
-	.options-head {
+	#act {
+		flex-grow: 2;
+	}
+	.holder {
+		position: static;
+		display: flex;
+		flex: 1 1 auto;
+	}
+	.holder > button,
+	#measure {
+		flex: 1 1 auto;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0;
+		height: 100%;
+		padding: 0 4px;
+		border: 0;
+		border-left: 1px solid var(--rule);
+		border-radius: 0;
+		font-size: 13px;
+		line-height: 17px;
+	}
+	.holder > button::after {
+		display: none;
+	}
+	#toolbar .state {
+		min-width: 0;
+		font-size: 12px;
+		line-height: 16px;
+	}
+	#toolbar button:focus-visible,
+	#key-button:focus-visible {
+		outline-offset: -3px;
+	}
+	.menu,
+	#key {
+		position: absolute;
+		z-index: 20;
+		inset: auto 0 52px;
+		display: grid;
+		align-content: start;
+		gap: 10px;
+		width: auto;
+		max-height: 60%;
+		padding: 0 var(--gutter) var(--gutter);
+		border: solid var(--edge);
+		border-width: 1px 0;
+		border-radius: 0;
+		overflow-y: auto;
+		background: #ffffff;
+	}
+	.menu-head {
+		position: sticky;
+		z-index: 1;
+		top: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		padding-block: 6px;
+		background: #ffffff;
 	}
-	.checks label {
-		min-height: 32px;
+	.menu-head h2 {
+		font-size: 16px;
+	}
+	.menu p {
+		max-width: none;
+	}
+	.checks label,
+	.zone-row label,
+	.zone-row button {
+		height: 44px;
+	}
+	#boundaries {
+		grid-template-columns: 1fr 1fr;
+	}
+	.choice {
+		justify-content: start;
+	}
+	#place {
+		flex: 1;
+	}
+	/* Over the map, since the toolbar has no room */
+	#undo {
+		position: absolute;
+		z-index: 3;
+		top: 10px;
+		right: 10px;
+		flex-direction: column;
+		align-items: end;
+	}
+	#measure-bar {
+		flex: 1;
+		padding: 0 var(--gutter);
+		border: 0;
+	}
+	#toolbar:has(#measure-bar:not([hidden])) .tools {
+		display: none;
+	}
+	#measure-message {
+		flex: 1;
+		min-width: 0;
+	}
+	#key-button {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		height: 48px;
+		border: 0;
+		border-top: 1px solid var(--edge);
+		border-radius: 0;
+		font-size: 12px;
+		text-align: left;
+	}
+	#key-button > span {
+		display: grid;
+		gap: 3px;
+	}
+	.samples {
+		display: flex;
+		gap: 5px;
+	}
+	#key-button::after {
+		margin-top: 4px;
+		transform: rotate(225deg);
+	}
+	#key {
+		gap: 16px;
+		font-size: 14px;
+	}
+	#key section,
+	#key ul {
+		display: grid;
+		justify-items: start;
+		gap: 6px;
+	}
+	#key h3 {
+		font-size: 14px;
+	}
+	#key .means {
+		display: inline !important;
+	}
+	#key .words {
+		display: flex !important;
+	}
+	#key .scale {
+		grid-template-columns: repeat(2, auto);
+		gap: 6px 20px;
 	}
 	#line-card {
 		inset: auto 0 0;
@@ -846,14 +1115,6 @@ dialog h2 {
 		height: 44px;
 		line-height: 44px;
 	}
-	#legend {
-		gap: 2px 12px;
-		font-size: 12px;
-	}
-	.sample {
-		width: 18px;
-	}
-
 	#line-dock {
 		flex: none;
 		height: 50%;

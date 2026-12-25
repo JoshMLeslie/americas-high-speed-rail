@@ -11,7 +11,7 @@
     "update-metros": "tsx scripts/update-metros.ts",
     "update-boundaries": "tsx scripts/update-boundaries.ts",
     "update-terrain": "tsx scripts/update-terrain.ts",
-    "add-census-pop": "tsx scripts/update-county-population.ts"
+    "update-counties": "tsx scripts/update-counties.ts"
   },
   "dependencies": {
     "concaveman": "2.0.0",
@@ -31,7 +31,6 @@
     "tsx": "^4.23.16",
     "typescript": "~6.0",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.6",
-    "xlsx": "^0.18.5"
+    "vite": "^8.4.6"
   }
 }

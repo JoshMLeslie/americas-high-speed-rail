@@ -23,7 +23,12 @@ import {
 } from '../state';
 import type { Coord } from '../types';
 import { query } from '../util';
-import { fade, flyToBounds } from '../util/motion';
+import {
+	fade,
+	flyToBounds,
+	type FrameOptions,
+	jumpToBounds,
+} from '../util/motion';
 
 export const SEGMENT_STYLE: Record<
 	SegmentType,
@@ -45,13 +50,14 @@ const PANES = {
 };
 
 /** A band under the line, so its own color still shows the borders. */
-const PROJECT_BAND: Record<Status, L.PolylineOptions> = {
+export const PROJECT_BAND: Record<Status, L.PolylineOptions> = {
 	operating: { opacity: 0.85 },
 	construction: { opacity: 0.85, dashArray: '10 6' },
 	planned: { opacity: 0.3 },
 };
-const PROJECT_COLOR = '#c2187a';
+export const PROJECT_COLOR = '#c2187a';
 
+const WIDEST_ZOOM = 3;
 const BAND_EXTRA = 7;
 const lineWeight = (zoom: number) => (zoom < 3 ? 1.5 : zoom < 5 ? 2 : 3);
 const dotRadius = (zoom: number) => Math.min(5, Math.max(1, zoom - 1.5));
@@ -201,13 +207,15 @@ export class NetworkLayer {
 		const bounds = L.latLngBounds(
 			lines.flatMap(({ stops }) => stops.map(coordOf))
 		);
-		const options: L.FitBoundsOptions = {
+		const options: FrameOptions = {
 			maxZoom: 9,
 			paddingTopLeft: [padding, padding],
 			paddingBottomRight: [padding + beside, padding + below],
 		};
+		// On a short map, crop the far ends instead of shrinking everything.
+		if (lines === LINE_INFO && !isPhone()) options.minZoom = WIDEST_ZOOM;
 		if (fly) flyToBounds(this.map, bounds, options);
-		else this.map.fitBounds(bounds, { ...options, animate: false });
+		else jumpToBounds(this.map, bounds, options);
 		this.framing = false;
 	}
 

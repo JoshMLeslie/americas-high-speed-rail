@@ -23,6 +23,18 @@ export const el = <K extends keyof HTMLElementTagNameMap>(
 	return element;
 };
 
+/** Makes an SVG element. */
+export const svg = <K extends keyof SVGElementTagNameMap>(
+	tag: K,
+	attributes: Record<string, string | number>
+): SVGElementTagNameMap[K] => {
+	const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+	for (const [name, value] of Object.entries(attributes)) {
+		element.setAttribute(name, String(value));
+	}
+	return element;
+};
+
 export const fetchJSON = async <T>(url: string | URL): Promise<T> => {
 	const response = await fetch(url);
 	if (!response.ok) throw new Error(`${response.status} from ${url}`);

@@ -6,13 +6,14 @@
 //   https://www2.census.gov/programs-surveys/popest/datasets/ (metro/totals)
 // - 17100148.csv, from https://www150.statcan.gc.ca/n1/tbl/csv/17100148-eng.zip
 
-import { createReadStream, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { LINES } from '../src/data/lines';
 import type { StopId } from '../src/data/stops';
 import { coordOf, countryOf, stopOf } from '../src/network';
+import { cells, newest, readRows } from './csv';
 import { contains } from './geometry';
 
 const folder = process.argv[2];
@@ -24,31 +25,8 @@ interface Metro {
 	population: number;
 }
 
-/** Splits a CSV line, keeping commas inside quotes. */
-const cells = (line: string): string[] =>
-	[...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(([, cell]) =>
-		cell.replace(/^"|"$/g, '').replaceAll('""', '"')
-	);
-
-const readRows = (path: string): Record<string, string>[] => {
-	const [head, ...lines] = readFileSync(path, 'latin1').trim().split(/\r?\n/);
-	const names = cells(head);
-	return lines.map((line) => {
-		const values = cells(line);
-		return Object.fromEntries(names.map((name, i) => [name, values[i]]));
-	});
-};
-
 // United States: county to metropolitan area to combined area.
-const fileLike = (pattern: RegExp) => {
-	const found = readdirSync(folder)
-		.filter((name) => pattern.test(name))
-		.sort()
-		.at(-1);
-	if (!found) throw new Error(`no file like ${pattern} in ${folder}`);
-	return found;
-};
-const csaFile = fileLike(/^csa-est\d{4}-alldata\.csv$/);
+const csaFile = newest(folder, /^csa-est\d{4}-alldata\.csv$/);
 const usYear = csaFile.slice(7, 11);
 const estimate = `POPESTIMATE${usYear}`;
 
@@ -76,33 +54,21 @@ for (const row of readRows(join(folder, csaFile))) {
 	}
 }
 
-/**
- * Connecticut now reports by planning region, which the older county map
- * does not have.
- */
-const CONNECTICUT: Partial<Record<StopId, string>> = {
-	'us-ct-bridgeport': '09120',
-	'us-ct-hartford': '09110',
-	'us-ct-new-haven': '09170',
-	'us-ct-stamford': '09190',
-};
 const { features: counties }: {
 	features: Feature<
 		Polygon | MultiPolygon,
-		{ STATE: string; COUNTY: string }
+		{ fips: string }
 	>[];
 } = JSON.parse(
 	readFileSync(
-		new URL('../public/data/us_county_data_pop.json', import.meta.url),
+		new URL('../public/data/us-counties.json', import.meta.url),
 		'utf8'
 	)
 );
 const countyOf = (id: StopId): string | undefined => {
-	if (CONNECTICUT[id]) return CONNECTICUT[id];
-	const county = counties.find(({ geometry }) =>
+	return counties.find(({ geometry }) =>
 		contains(geometry, coordOf(stopOf(id)))
-	)?.properties;
-	return county && county.STATE + county.COUNTY;
+	)?.properties.fips;
 };
 
 // Canada: matched by name, since the areas are named for their cities.

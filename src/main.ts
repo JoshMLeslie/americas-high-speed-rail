@@ -1,13 +1,26 @@
 import './leaflet';
 import L from 'leaflet';
 import { lineById } from './catalog';
-import { getState, onChange, select, setView, VIEWS } from './state';
+import {
+	getState,
+	isPhone,
+	onChange,
+	onPhoneChange,
+	select,
+	setView,
+	VIEWS,
+} from './state';
 import { query } from './util';
 import { initLineView } from './views/line-view';
 import { initListView } from './views/list-view';
-import { initMapOptions } from './views/map-options';
-import { initMapView } from './views/map-view';
+import { initKey } from './views/key';
+import { initLayers } from './views/layers';
+import { initLineCard } from './views/line-card';
+import { initMeasuring } from './views/measuring';
+import { dismissMenu, initMenus } from './views/menus';
 import { NetworkLayer } from './views/network-layer';
+import { initPlaces } from './views/places';
+import { initZoneMenu } from './views/zone-menu';
 
 /** The address names the selected line, so a link opens it. */
 const lineInAddress = () =>
@@ -37,13 +50,24 @@ const map = L.map('map', {
 	loadingControl: true,
 });
 L.control.scale().addTo(map);
+// Menus hang over the top of the map on desktop, and the card and sheets
+// cover the bottom on phones.
+const placeZoom = () =>
+	map.zoomControl.setPosition(isPhone() ? 'topleft' : 'bottomleft');
+onPhoneChange(placeZoom);
+placeZoom();
 
 // Panels first, so the map can see how much of it they cover.
 initListView();
-initMapView();
+initZoneMenu();
+initMenus();
+initKey();
+initLineCard();
 const network = new NetworkLayer(map);
 initLineView(map);
-const options = initMapOptions(map, network);
+initLayers(map, network);
+const places = initPlaces(map);
+const measuring = initMeasuring(map, network);
 
 onChange(({ selected }, before) => {
 	if (selected === before.selected) return;
@@ -59,5 +83,7 @@ document.addEventListener('keydown', ({ key, target }) => {
 		target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
 	if (key === '?' && !typing && !help.open) help.showModal();
 	if (key !== 'Escape' || help.open) return;
-	if (!options.dismiss() && getState().view !== 'line') select(null);
+	// One press closes one thing.
+	if (dismissMenu() || places.dismiss() || measuring.dismiss()) return;
+	if (getState().view !== 'line') select(null);
 });

@@ -168,6 +168,8 @@ Mark each segment operating, under construction, planned, or proposed. Every sta
 ### Alongside
 
 - **Map page (`hsr-ui`):** done 2026-12-24. Three views of the same map, with one switch: **Map** (full window), **List** (sortable lines beside the map), and **Line** (a to-scale strip of stops). They share the zones shown and the line selected, so switching loses nothing. Desktop opens in List and phones in Map, and the page remembers the last view.
+- **Controls (`hsr-controls`):** done 2026-12-24. A toolbar above the map holds zones, layers, boundaries, one box for a place or a coordinate, and measuring. The key sits under the map, and its samples are drawn the way the map draws lines. On phones the toolbar moves to the bottom, and each menu opens as a sheet.
+- **Counties:** `npm run update-counties` rebuilds the shapes and populations from the Census Bureau, joined by FIPS code. The metro table reads the same file, so run it before `update-metros`.
 - **Boundary files (`hsr-geo`):** done 2026-12-24. The old ones came from GADM, which does not allow republishing, so they are replaced with Natural Earth, which is public domain. That took the site from 84 MB to 11 and added Central and South America. The Town level is gone, since Natural Earth has none.
 
 ## Out of scope

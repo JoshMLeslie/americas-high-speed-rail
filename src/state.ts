@@ -95,14 +95,20 @@ export const matches = (
 export const isShown = (line: LineInfo): boolean =>
 	line.groups.some((key) => state.groups.has(key)) && matches(line);
 
-export const toggleGroup = (key: GroupKey, on: boolean) => {
-	const groups = new Set(state.groups);
-	if (on) groups.add(key);
-	else groups.delete(key);
+/** Shows these zones and no others. */
+export const showGroups = (keys: GroupKey[]) => {
+	const groups = new Set(keys);
 	const selected = lineById(state.selected);
 	const hidden = selected && !selected.groups.some((each) => groups.has(each));
 	update({ groups, ...(hidden && { selected: null }) });
 };
+
+export const toggleGroup = (key: GroupKey, on: boolean) =>
+	showGroups(
+		GROUPS.map((group) => group.key).filter((each) =>
+			each === key ? on : state.groups.has(each)
+		)
+	);
 
 /** Selects a line, making sure nothing hides it. */
 export const select = (id: string | null) => {
