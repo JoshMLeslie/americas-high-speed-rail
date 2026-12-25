@@ -23,6 +23,7 @@ import {
 } from '../state';
 import type { Coord } from '../types';
 import { query } from '../util';
+import { fade, flyToBounds } from '../util/motion';
 
 export const SEGMENT_STYLE: Record<
 	SegmentType,
@@ -66,7 +67,31 @@ interface DrawnLine {
 	/** Bands under the parts that are real projects. */
 	projects: L.LayerGroup<L.Polyline>;
 	hit: L.Polyline;
+	shown: boolean;
 }
+
+/** Draw past the edges, so lines are there when the map flies over them. */
+L.Renderer.mergeOptions({ padding: 0.75 });
+
+/**
+ * Sets a line's width. Leaflet stretches lines while the map flies, and
+ * --unstretch cancels that out, so they keep their width.
+ */
+const setWeight = (path: L.Path, weight: number) => {
+	path.setStyle({ weight });
+	const element = path.getElement() as SVGElement | undefined;
+	if (!element) return;
+	const steady = (size: string | number) =>
+		`calc(${size}px * var(--unstretch, 1))`;
+	element.style.strokeWidth = steady(weight);
+	const { dashArray } = path.options;
+	if (dashArray) {
+		element.style.strokeDasharray = String(dashArray)
+			.split(' ')
+			.map(steady)
+			.join(' ');
+	}
+};
 
 export class NetworkLayer {
 	private lines: DrawnLine[];
@@ -80,6 +105,8 @@ export class NetworkLayer {
 	/** Set once someone moves the map, so it stops reframing itself. */
 	private movedByHand = false;
 	private framing = false;
+	/** Whether labels are hidden for a zoom, and so should fade back. */
+	private labelsHidden = false;
 
 	constructor(private map: L.Map) {
 		for (const [name, zIndex] of Object.entries(PANES)) {
@@ -92,11 +119,25 @@ export class NetworkLayer {
 		this.outlines.addTo(map);
 		this.lines = LINE_INFO.map((line) => this.createLine(line));
 
+		const { style } = map.getContainer();
+		let drawnAt = map.getZoom();
 		map.on('zoomstart', () => {
+			drawnAt = map.getZoom();
 			this.pane('labels').style.visibility = 'hidden';
+			this.labelsHidden = true;
 		});
-		map.on('zoomend', () => this.restyle());
-		map.on('moveend', () => this.drawLabels());
+		map.on('zoom', () => {
+			style.setProperty('--unstretch', String(2 ** (drawnAt - map.getZoom())));
+		});
+		map.on('zoomend', () => {
+			style.removeProperty('--unstretch');
+			this.restyle();
+		});
+		map.on('moveend', () => {
+			this.drawLabels();
+			if (this.labelsHidden) void fade(this.pane('labels'), 'in');
+			this.labelsHidden = false;
+		});
 		map.on('movestart', () => {
 			if (!this.framing) this.movedByHand = true;
 		});
@@ -105,22 +146,25 @@ export class NetworkLayer {
 		});
 		new ResizeObserver(() => {
 			if (this.movedByHand) map.invalidateSize({ animate: false });
-			else this.frame();
+			else this.frame({ fly: false });
 		}).observe(map.getContainer());
 
 		onChange((now, before) => {
 			this.refresh();
+			if (now.selected && now.selected !== before.selected) {
+				void fade(this.pane('chosen'), 'in');
+			}
 			if (
 				(now.selected && now.selected !== before.selected) ||
 				now.city !== before.city ||
 				now.subdivision !== before.subdivision ||
 				now.status !== before.status
 			) {
-				this.frame();
+				this.frame({ fly: true });
 			}
 		});
 		this.refresh();
-		this.frame();
+		this.frame({ fly: false });
 	}
 
 	setLabels(shown: boolean) {
@@ -138,7 +182,7 @@ export class NetworkLayer {
 	}
 
 	/** Fits the selected line, the filtered lines, or everything. */
-	frame() {
+	private frame({ fly }: { fly: boolean }) {
 		const selected = lineById(getState().selected);
 		const filtered = isFiltered() ? LINE_INFO.filter(isShown) : [];
 		const lines = selected
@@ -154,15 +198,16 @@ export class NetworkLayer {
 		this.framing = true;
 		this.movedByHand = false;
 		this.map.invalidateSize({ animate: false });
-		this.map.fitBounds(
-			L.latLngBounds(lines.flatMap(({ stops }) => stops.map(coordOf))),
-			{
-				animate: false,
-				maxZoom: 9,
-				paddingTopLeft: [padding, padding],
-				paddingBottomRight: [padding + beside, padding + below],
-			}
+		const bounds = L.latLngBounds(
+			lines.flatMap(({ stops }) => stops.map(coordOf))
 		);
+		const options: L.FitBoundsOptions = {
+			maxZoom: 9,
+			paddingTopLeft: [padding, padding],
+			paddingBottomRight: [padding + beside, padding + below],
+		};
+		if (fly) flyToBounds(this.map, bounds, options);
+		else this.map.fitBounds(bounds, { ...options, animate: false });
 		this.framing = false;
 	}
 
@@ -215,12 +260,13 @@ export class NetworkLayer {
 					pane: 'network',
 					interactive: false,
 					stroke: false,
+					className: 'stop-dot',
 					fillColor: '#333333',
 					fillOpacity: 1,
 				})
 			);
 		}
-		return { line, shape, projects, hit };
+		return { line, shape, projects, hit, shown: false };
 	}
 
 	/** Clickable areas overlap, so take the closest line, or a backhaul on a tie. */
@@ -249,14 +295,31 @@ export class NetworkLayer {
 		return new Set(LINE_INFO.filter(isShown).flatMap(({ stopIds }) => stopIds));
 	}
 
+	private setShown(drawn: DrawnLine, shown: boolean) {
+		if (drawn.shown === shown) return;
+		drawn.shown = shown;
+		const { map } = this;
+		const { shape, projects, hit } = drawn;
+		if (shown) hit.addTo(map);
+		else hit.remove();
+		for (const group of [projects, shape]) {
+			if (shown) group.addTo(map);
+			const fades = group
+				.getLayers()
+				.map((segment) =>
+					fade((segment as L.Polyline).getElement(), shown ? 'in' : 'out')
+				);
+			if (shown) continue;
+			void Promise.all(fades).then(() => {
+				// It may have been turned back on in the meantime.
+				if (!drawn.shown) group.remove();
+			});
+		}
+	}
+
 	private refresh() {
 		const { map } = this;
-		for (const { line, shape, projects, hit } of this.lines) {
-			for (const layer of [projects, shape, hit]) {
-				if (isShown(line)) layer.addTo(map);
-				else layer.remove();
-			}
-		}
+		for (const drawn of this.lines) this.setShown(drawn, isShown(drawn.line));
 		const stops = this.shownStops();
 		for (const [id, dot] of this.dots) {
 			if (stops.has(id)) dot.addTo(map).bringToFront();
@@ -271,9 +334,9 @@ export class NetworkLayer {
 		const zoom = this.map.getZoom();
 		for (const { line, shape, projects } of this.lines) {
 			const weight = lineWeight(zoom) * (line.trunk ? 2 : 1);
-			shape.eachLayer((segment) => (segment as L.Polyline).setStyle({ weight }));
+			shape.eachLayer((segment) => setWeight(segment as L.Polyline, weight));
 			projects.eachLayer((segment) =>
-				(segment as L.Polyline).setStyle({ weight: weight + BAND_EXTRA })
+				setWeight(segment as L.Polyline, weight + BAND_EXTRA)
 			);
 		}
 		for (const dot of this.dots.values()) dot.setRadius(dotRadius(zoom));
@@ -322,8 +385,13 @@ export class NetworkLayer {
 				weight: 1.5,
 				fillColor: '#333333',
 				fillOpacity: 1,
+				className: 'stop-dot',
 			}).addTo(this.chosen);
 		}
+		this.chosen.eachLayer((layer) => {
+			if (layer instanceof L.CircleMarker) return;
+			setWeight(layer as L.Polyline, (layer as L.Polyline).options.weight ?? 3);
+		});
 	}
 
 	private drawOutlines() {

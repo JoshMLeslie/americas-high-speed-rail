@@ -11,6 +11,7 @@ import {
 import { coordOf } from '../network';
 import { getState, isPhone, onChange, onPhoneChange, select } from '../state';
 import { el, query } from '../util';
+import { fade, flyTo } from '../util/motion';
 import { stopList, summary } from './line-details';
 import { SEGMENT_STYLE } from './network-layer';
 
@@ -144,7 +145,7 @@ export const initLineView = (map: L.Map) => {
 				stop.name
 			);
 			button.onclick = () =>
-				map.setView(coordOf(stop), Math.max(map.getZoom(), STOP_ZOOM));
+				flyTo(map, coordOf(stop), Math.max(map.getZoom(), STOP_ZOOM));
 			return button;
 		});
 		const distances = line.segments.flatMap(({ km }, i) => {
@@ -176,7 +177,9 @@ export const initLineView = (map: L.Map) => {
 
 	refresh();
 	onChange((now, before) => {
-		if (now.view !== before.view || now.selected !== before.selected) refresh();
+		if (now.view === before.view && now.selected === before.selected) return;
+		refresh();
+		if (now.view === 'line') void fade(strip, 'in');
 	});
 	onPhoneChange(refresh);
 	let width = strip.clientWidth;

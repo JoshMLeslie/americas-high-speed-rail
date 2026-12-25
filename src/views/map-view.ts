@@ -12,6 +12,7 @@ import {
 	toggleGroup,
 } from '../state';
 import { el, query } from '../util';
+import { fade } from '../util/motion';
 import { facts, stopList } from './line-details';
 
 export const initMapView = () => {
@@ -59,5 +60,10 @@ export const initMapView = () => {
 		card.scrollTop = 0;
 	};
 	refresh();
-	onChange(refresh);
+	onChange((now, before) => {
+		refresh();
+		if (now.selected && now.selected !== before.selected) {
+			void fade(card, 'in');
+		}
+	});
 };

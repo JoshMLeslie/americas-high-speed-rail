@@ -507,6 +507,22 @@ body[data-view='line'] #line-dock {
 #map.measuring .leaflet-interactive {
 	cursor: crosshair;
 }
+@media (prefers-reduced-motion: no-preference) {
+	.leaflet-network-pane,
+	.leaflet-projects-pane {
+		transition: opacity 0.25s;
+	}
+	.stop-dot {
+		transition: opacity 0.15s;
+	}
+}
+.flying .stop-dot {
+	opacity: 0;
+}
+/* These are only for clicks, and drawing them slows the flight. */
+.flying .leaflet-hits-pane {
+	display: none;
+}
 .city-label {
 	position: absolute;
 	height: 16px;

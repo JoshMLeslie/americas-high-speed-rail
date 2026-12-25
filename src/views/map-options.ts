@@ -10,6 +10,7 @@ import genMajorCityMarkers from '../mapping/major-city-markers';
 import { searchPlaces } from '../mapping/nominatim';
 import { isPhone } from '../state';
 import { el, fetchJSON, query } from '../util';
+import { flyTo } from '../util/motion';
 import type { NetworkLayer } from './network-layer';
 
 const BASE_LAYERS: Record<string, [url: string, attribution: string]> = {
@@ -95,7 +96,7 @@ const initPlaces = (map: L.Map, close: () => void) => {
 		L.circleMarker(at, { ...style, radius: 3, fillOpacity: 1 }).addTo(pin);
 		foundName.textContent = name;
 		found.hidden = false;
-		map.setView(at, 8);
+		flyTo(map, at, 8);
 		if (isPhone()) close();
 	};
 	query('#pin-remove').onclick = () => {
