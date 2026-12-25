@@ -1,6 +1,6 @@
 # Americas HSR plan
 
-**Status:** reviewed, 2026-12-24. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
+**Status:** reviewed and rechecked, 2026-12-24. Steps 1 to 3 are done. Issue IDs (`hsr-…`) refer to beads (`bd show <id>`).
 
 The map should answer three questions: where the lines go, which to build first, and which are already real. Today it answers the first, in part.
 
@@ -13,18 +13,18 @@ The map should answer three questions: where the lines go, which to build first,
 
 ## Terms
 
-- **Stop:** a city on a line. A US stop has one home zone.
+- **Stop:** a city on a line. A US stop's home zone follows from its state, except Pittsburgh and Erie, which are central north.
 - **Line:** an ordered list of stops.
 - **Backhaul (trunk):** the one line through a zone that its other lines feed.
-- **Join:** a line whose two ends are in different zones or countries. Its middle stops keep their home zones.
+- **Join:** a line whose two ends are in different zones or countries. Its middle stops keep their home zones, and it shows with either zone.
 - **Feeder:** any other line in a zone.
 - **Segment:** two neighbouring stops on a line.
 
 ## The six zones
 
-The trunks below are proposals. The zones are not.
+`src/data/zones.ts` lists the states in each zone, and `src/data/lines.ts` has every line. Trunks also call at the smaller stops between these.
 
-| Zone | Proposed trunk | Main feeders |
+| Zone | Trunk | Main feeders |
 |------|----------------|--------------|
 | Western seaboard | Seattle, Portland, Eugene, Sacramento, Merced, Fresno, Bakersfield, Los Angeles, San Diego | San Francisco and San Jose to Fresno, Las Vegas to Los Angeles via Rancho Cucamonga, Phoenix to Los Angeles |
 | Mountains | Cheyenne, Denver, Colorado Springs, Albuquerque | Salt Lake City to Denver, Boise to Salt Lake City, Billings to Cheyenne |
@@ -60,7 +60,7 @@ Other lines outside the six zones (Canada, Mexico, Central America, and South Am
 
 Each fact is stored once. Everything else is worked out from it.
 
-- **Stop:** `id`, `name`, `lat`, `lng`, `subdivision` (ISO 3166-2), `zone` or null, and `metro` where the stop is that metro's anchor.
+- **Stop:** `id`, `name`, `lat`, `lng`, `subdivision` (ISO 3166-2), and `metro` where the stop is that metro's anchor.
 - **Line:** `id`, an ordered list of stop ids, and `trunk` where it is one.
 - **Segment override:** keyed by a pair of stop ids, holding only what differs from the default: `status`, `source`, `asOf`, `costClass`, and `railKm`.
 - **Metro:** population in millions, keyed by Census CSA code (CBSA where there is no CSA) or StatCan CMA code, with source and year. CMAs are narrower than CSAs, and the page says so.
@@ -68,6 +68,7 @@ Each fact is stored once. Everything else is worked out from it.
 Worked out, not stored:
 
 - **Country** comes from the subdivision code, so a Peru to Brazil segment is international without a special case.
+- **Zone** comes from a stop's state.
 - **Join or feeder** comes from the zones of a line's two ends.
 - **Segments** come from neighbouring stops. Two lines that share a segment count it once.
 
@@ -80,8 +81,7 @@ One script (`hsr-check`) fails when:
 - the network is not connected, or a zone is not connected by segments with both stops in that zone
 - a zone has no trunk, or more than one
 - a metro has more than one anchor stop
-
-It also lists segments that another path follows within 10% of the same length, because each hides the other's value in the ranking. From `hsr-join` onward these fail too, apart from a short list of named exceptions.
+- another path follows a segment within 10% of its length, because each hides the other's value in the ranking
 
 ## Work, in order
 
@@ -114,10 +114,12 @@ The deploy runs the check, so bad data never reaches the live site.
 
 ### 3. Rebuild the US network (`hsr-zones`)
 
+Done 2026-12-24.
+
 - **Data move (`hsr-data`):** done 2026-12-24. The stop and line tables are in `src/data/`, built from the old routes. Every segment draws where it did. Real codes turned 28 segments in Central and South America from local to interstate, and state routes now work for every state with a line. The segment overrides arrive with the first one that needs them.
 - **Texas (`hsr-texas`)**, the **Central Valley (`hsr-valley`)**, and the **mountains (`hsr-mountain`):** add the missing stops and lines, including El Paso, Merced, Rancho Cucamonga, and Colorado Springs.
 - **Six zones (`hsr-six`):** move every US line to a zone, mark the trunks, and replace the region buttons with six zones plus one control for lines outside them. Trunks run through today's intermediate stops, such as Newark, Trenton, and Wilmington, so no second line runs beside them.
-- **Joins (`hsr-join`):** drop intercontinental lines that repeat a zone's line.
+- **Joins (`hsr-join`):** drop a rough intercontinental link when both its ends are in one zone and still have service without it, or when it runs beside another path. Toronto to Buffalo goes through Hamilton instead of across Lake Ontario.
 
 ### 4. Rank lines (`hsr-rank`)
 
@@ -155,13 +157,8 @@ Mark each segment operating, under construction, planned, or proposed. Every sta
 
 ### Alongside
 
-- **Map page (`hsr-ui`):** pick one of the three `/triui` directions.
+- **Map page (`hsr-ui`):** three views of the same map, with one switch: **Map** (full window), **List** (sortable lines beside the map), and **Line** (a to-scale strip of stops). They share the zones shown and the line selected, so switching loses nothing. List comes first, then Map, then Line. Desktop opens in List and phones in Map, and the page remembers the last view.
 - **Boundary files (`hsr-geo`):** 90 MB today.
-
-## Open
-
-- **Trunks:** which cities each backhaul runs through. The table is a first proposal.
-- **Layout:** Josh likes all three `/triui` directions and floated a view setting. Proposed: Map, List, and Line views over one shared selection, so switching keeps the zones shown and the corridor open. List is the default on desktop and Map on phones.
 
 ## Out of scope
 

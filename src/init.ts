@@ -1,22 +1,17 @@
 import type { GeoJsonObject } from 'geojson';
 import L from 'leaflet';
-import { bindRegionButtonsToMap, setupBoundaryButtons } from './bind-btns';
+import { setupBoundaryButtons } from './boundaries';
 import CENTERS from './centers';
 import { INIT_ZOOM_LEVEL, ZOOM_LEVEL } from './const';
 import genCountyHeatmap from './county-heatmap';
-import { drawRegion, initSoftRegionActors } from './draw-region';
 import { eHIDE_CITY_LABELS, eSHOW_CITY_LABELS } from './events';
 import initAddressLookup from './interactions/address-lookup';
 import initPingCoord from './interactions/ping-coord';
 import type { PathZoomEvent } from './leaflet/path-zoom';
 import genMajorCityMarkers from './mapping/major-city-markers';
-import {
-	coordOf,
-	linesThrough,
-	stopsIn,
-	subdivisionsWithLines,
-} from './network';
+import { ShownLines } from './shown-lines';
 import { fetchJSON, getBoundsForBox, query } from './util';
+import { initStateSelector, initZoneButtons } from './zones';
 
 const resetMapHUDZoom = (mapHUD: L.Map) => {
 	const { height, width } = mapHUD.getContainer().getBoundingClientRect();
@@ -247,20 +242,6 @@ const bindLayerToggle = (
 	};
 };
 
-const initStateRoutes = (map: L.Map) => {
-	const stateSelector = query<HTMLSelectElement>('#state-route-selector');
-	for (const code of subdivisionsWithLines('US')) {
-		stateSelector.add(new Option(code.slice(3), code));
-	}
-	stateSelector.value = 'US-PA';
-
-	query('#state-route-show').onclick = () => {
-		const state = stateSelector.value;
-		const center = L.latLngBounds(stopsIn(state).map(coordOf)).getCenter();
-		drawRegion(map, state, center, { lines: linesThrough(state) });
-	};
-};
-
 const bindHomeIcon = () => {
 	query('#home-icon').onclick = () => {
 		window.location.href = './index.html';
@@ -276,15 +257,16 @@ export default function init(): [L.Map, L.Map] {
 
 	bindCityLabelEvents();
 	bindHomeIcon();
-	bindRegionButtonsToMap(map);
 	bindLayerToggle(map, '#county-heatmap', genCountyHeatmap);
 	bindLayerToggle(map, '#highest-pop-cities', () => genMajorCityMarkers(map));
 	initAddressLookup(map);
 	initBoundaryButtons(map);
 	initPingCoord(map);
-	initSoftRegionActors(map);
-	initStateRoutes(map);
 	initSupportDialog();
+
+	const shown = new ShownLines(map);
+	initZoneButtons(shown);
+	initStateSelector(shown);
 
 	return [map, mapHUD];
 }

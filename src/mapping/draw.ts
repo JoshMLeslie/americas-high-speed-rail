@@ -70,7 +70,7 @@ const segmentStyle = (a: Stop, b: Stop): L.PolylineOptions => {
 	return { color: 'blue' };
 };
 
-const drawLine = (map: L.Map, line: Line): L.FeatureGroup => {
+export const drawLine = (map: L.Map, line: Line): L.FeatureGroup => {
 	const lineGroup = L.featureGroup([]);
 	const paddingGroup = L.featureGroup([]);
 	const markerGroup = L.featureGroup([]);
@@ -87,7 +87,9 @@ const drawLine = (map: L.Map, line: Line): L.FeatureGroup => {
 		bindDistanceTooltip(padding, km, 'Section', 'left');
 		totalKm += km;
 
-		lineGroup.addLayer(L.polyline(ends, { ...style, opacity: 0.5 }));
+		lineGroup.addLayer(
+			L.polyline(ends, { ...style, opacity: 0.5, weight: line.trunk ? 6 : 3 })
+		);
 		paddingGroup.addLayer(padding);
 		markerGroup.addLayer(
 			L.layerGroup([
@@ -112,26 +114,12 @@ const drawLine = (map: L.Map, line: Line): L.FeatureGroup => {
 	return group;
 };
 
-export interface DrawnLines {
-	routes: L.FeatureGroup;
-	/** Null when there are too few stops to draw around. */
-	outline: L.Polygon | null;
-}
-
-export const drawLines = (map: L.Map, lines: Line[]): DrawnLines => {
-	const routes = L.featureGroup();
-	const stops = new Set<StopId>();
-	for (const line of lines) {
-		routes.addLayer(drawLine(map, line));
-		for (const stop of line.stops) stops.add(stop);
-	}
-	const coords = [...stops].map((id) => coordOf(stopOf(id)));
-	// TODO padding - complicated
-	const outline =
-		coords.length < 3
-			? null
-			: L.polygon(concaveman(coords, Infinity) as Coord[], {
-					color: 'red',
-				});
-	return { routes, outline };
+/** Null when there are too few stops to draw around. */
+export const drawOutline = (stops: StopId[]): L.Polygon | null => {
+	if (stops.length < 3) return null;
+	const coords = stops.map((id) => coordOf(stopOf(id)));
+	return L.polygon(concaveman(coords, Infinity) as Coord[], {
+		color: 'red',
+		interactive: false,
+	});
 };

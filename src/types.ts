@@ -10,17 +10,10 @@ export interface Stop {
 	subdivision: string;
 }
 
-/** The buttons that show lines. Six zones replace these. */
-export type Region =
-	| 'west'
-	| 'great-lakes'
-	| 'north-east'
-	| 'south-east'
-	| 'intercontinental';
-
 export interface Line {
 	id: string;
-	region: Region;
+	/** The one line in a zone that its others feed. */
+	trunk?: true;
 	/** In the order the line visits them. */
 	stops: StopId[];
 }

@@ -7,7 +7,15 @@ import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
 import { iso31662 } from 'iso-3166';
 import { LINES } from '../src/data/lines';
 import { STOPS, type StopId } from '../src/data/stops';
-import { coordOf, countryOf, segmentsOf, stopOf } from '../src/network';
+import { ZONES, type ZoneId } from '../src/data/zones';
+import {
+	coordOf,
+	countryOf,
+	segmentsOf,
+	stopOf,
+	zoneOf,
+	zonesOf,
+} from '../src/network';
 import type { Coord, Stop } from '../src/types';
 
 const SAME_PLACE_KM = 1;
@@ -136,7 +144,11 @@ for (const { a, b, km } of segments.values()) {
 }
 
 /** Shortest distances from one stop, leaving out its own segment to `skip`. */
-const reach = (start: StopId, skip?: StopId): Map<StopId, number> => {
+const reach = (
+	start: StopId,
+	skip?: StopId,
+	within?: ZoneId
+): Map<StopId, number> => {
 	const best = new Map([[start, 0]]);
 	const done = new Set<StopId>();
 	for (;;) {
@@ -152,6 +164,7 @@ const reach = (start: StopId, skip?: StopId): Map<StopId, number> => {
 		done.add(stop);
 		for (const { to, km } of neighbours.get(stop) ?? []) {
 			if (stop === start && to === skip) continue;
+			if (within && zoneOf(to) !== within) continue;
 			if (soFar + km < (best.get(to) ?? Infinity)) best.set(to, soFar + km);
 		}
 	}
@@ -161,18 +174,40 @@ const reached = reach([...neighbours.keys()][0]);
 const cutOff = [...neighbours.keys()].filter((stop) => !reached.has(stop));
 if (cutOff.length) failures.push(`not connected: ${cutOff.join(', ')}`);
 
-const parallel = [...segments.values()].filter(
-	({ a, b, km }) => (reach(a, b).get(b) ?? Infinity) <= km * PARALLEL_RATIO
-);
+for (const zone of Object.keys(ZONES) as ZoneId[]) {
+	const members = [...neighbours.keys()].filter((id) => zoneOf(id) === zone);
+	const trunks = LINES.filter(
+		(line) => line.trunk && line.stops.every((id) => zoneOf(id) === zone)
+	);
+	if (trunks.length !== 1) {
+		failures.push(`${zone} has ${trunks.length} trunks, not 1`);
+		continue;
+	}
+	const joined = reach(trunks[0].stops[0], undefined, zone);
+	const alone = members.filter((id) => !joined.has(id));
+	if (alone.length) {
+		failures.push(`cut off from the ${zone} trunk: ${alone.join(', ')}`);
+	}
+}
+for (const line of LINES) {
+	if (line.trunk && zonesOf(line).length !== 1) {
+		failures.push(`trunk that crosses zones: ${line.id}`);
+	}
+}
+
+// Two lines side by side hide each other's value in the ranking.
+for (const { a, b, km } of segments.values()) {
+	const detour = reach(a, b).get(b) ?? Infinity;
+	if (detour > km * PARALLEL_RATIO) continue;
+	failures.push(
+		`runs beside another path: ${a} to ${b} (${(detour / km).toFixed(2)} times the length)`
+	);
+}
 
 const total = [...segments.values()].reduce((sum, { km }) => sum + km, 0);
 console.log(
 	`${neighbours.size} stops, ${segments.size} segments, ${Math.round(total)} km`
 );
-if (parallel.length) {
-	console.log(`\n${parallel.length} segments repeat another path:`);
-	for (const { a, b } of parallel) console.log(`  ${a} to ${b}`);
-}
 if (failures.length) {
 	console.error(`\n${failures.length} failed:`);
 	for (const failure of failures) console.error(`  ${failure}`);

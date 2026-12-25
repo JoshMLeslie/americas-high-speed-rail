@@ -41,6 +41,10 @@
 							<table>
 								<tbody>
 									<tr>
+										<td>Backhaul</td>
+										<td class="legend-line"><div id="backhaul"></div></td>
+									</tr>
+									<tr>
 										<td>Local</td>
 										<td class="legend-line"><div id="local"></div></td>
 									</tr>
@@ -125,64 +129,17 @@
 							</div>
 						</div>
 						<hr />
-						<h3>Show state routes</h3>
-
-						<div id="region-selection-container">
-							<div id="state-selector-container">
-								<div class="row-input">
-									<label for="country-route-selector">Select a Country</label>
-									<select id="country-route-selector">
-										<option>USA</option>
-										<option disabled>Canada</option>
-										<option disabled>Mexico</option>
-										<option disabled>Central America</option>
-										<option disabled>South America</option>
-									</select>
-								</div>
-								<div class="row-input">
-									<label for="state-route-selector">Select a State</label>
-									<select id="state-route-selector"></select>
-								</div>
-								<button id="state-route-show">Show Route</button>
-							</div>
-							<hr />
-							<div id="route-data-header">
-								<h3>Show regions</h3>
-								<div>
-									<input
-										type="checkbox"
-										id="show-soft-regions"
-										name="show-soft-regions"
-									/>
-									<label for="show-soft-regions">Show soft regions</label>
-								</div>
-							</div>
+						<div id="route-data-header">
+							<h3>Zones</h3>
 							<div>
-								<button class="region-btn" id="intercontinental">
-									Rough Intercontinental Routes
-								</button>
-								<button disabled class="region-btn" id="namr">
-									North America
-								</button>
-								<button disabled class="region-btn" id="usa">Only USA</button>
-								<button disabled class="region-btn" id="canada">
-									Only CAN
-								</button>
-								<button disabled class="region-btn" id="mexico">Only MX</button>
-								<button class="region-btn" id="west">Region - West</button>
-								<button disabled class="region-btn" id="central">
-									Region - Central
-								</button>
-								<button class="region-btn" id="great-lakes">
-									Region - Great Lakes
-								</button>
-								<button class="region-btn" id="north-east">
-									Region - NorthEast
-								</button>
-								<button class="region-btn" id="south-east">
-									Region - SouthEast
-								</button>
+								<input type="checkbox" id="outline-zones" />
+								<label for="outline-zones">Outline zones</label>
 							</div>
+						</div>
+						<div id="zone-buttons"></div>
+						<div class="row-input">
+							<label for="state-selector">State</label>
+							<select id="state-selector"></select>
 						</div>
 						<div id="city-labels-container">
 							<button id="show-city-labels">Show City Labels</button>

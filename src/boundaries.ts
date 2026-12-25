@@ -1,28 +1,5 @@
 import type L from 'leaflet';
-import CENTERS from './centers';
-import { ZOOM_LEVEL } from './const';
-import { LINES } from './data/lines';
-import { drawRegion } from './draw-region';
-import type { Coord, Region } from './types';
 import { query } from './util';
-
-/** Where to look for each region, and how close. */
-const REGIONS: Record<Region, [center: Coord, zoom: number]> = {
-	intercontinental: [CENTERS.AMERICAS, ZOOM_LEVEL.continent],
-	west: [CENTERS.NA_WEST, ZOOM_LEVEL.region],
-	'great-lakes': [CENTERS.NA_G_LAKES, ZOOM_LEVEL.tristate],
-	'north-east': [CENTERS.NA_NE, ZOOM_LEVEL.tristate],
-	'south-east': [CENTERS.NA_SE, ZOOM_LEVEL.tristate],
-};
-
-export const bindRegionButtonsToMap = (map: L.Map) => {
-	for (const [region, [center, zoom]] of Object.entries(REGIONS)) {
-		const lines = LINES.filter((line) => line.region === region);
-		query(`.region-btn#${region}`).onclick = () => {
-			drawRegion(map, region, center, { lines, zoom });
-		};
-	}
-};
 
 const COUNTRIES = ['canada', 'usa', 'mexico'] as const;
 type Country = (typeof COUNTRIES)[number];

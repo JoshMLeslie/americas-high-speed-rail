@@ -96,10 +96,23 @@ hr {
 	gap: 8px;
 }
 
-#region-selection-container {
+#zone-buttons {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
+	margin-bottom: 8px;
+}
+#zone-buttons button {
+	border: 1px solid #222222;
+	border-radius: 4px;
+	padding: 4px 8px;
+	background: #ffffff;
+	color: #222222;
+	cursor: pointer;
+}
+#zone-buttons button[aria-pressed='true'] {
+	background: #222222;
+	color: #ffffff;
 }
 
 #city-labels-container {
@@ -144,13 +157,16 @@ hr {
 	padding-left: 4px;
 }
 #legend #local {
-	border-bottom: 8px solid blue;
+	border-bottom: 3px solid blue;
 }
 #legend #interstate {
-	border-bottom: 8px dashed green;
+	border-bottom: 3px dashed green;
 }
 #legend #country {
-	border-bottom: 8px dashed orange;
+	border-bottom: 3px dashed orange;
+}
+#legend #backhaul {
+	border-bottom: 7px solid #555555;
 }
 
 #resize-divider {
@@ -258,10 +274,6 @@ hr {
 }
 #lookup-location-list-popup button {
 	padding: 8px 16px;
-}
-
-#state-selector-container {
-	width: 100%;
 }
 
 /* CLASSES */
