@@ -46,12 +46,15 @@ The trunks below are proposals. The zones are not.
 | Mountains | Western seaboard | Salt Lake City to Las Vegas, Boise to Portland (Oregon) |
 | Mountains | Central north | Denver to Kansas City via Omaha |
 | Mountains | Central south | Albuquerque to El Paso |
-| Western seaboard | Canada, Mexico | Seattle to Vancouver, San Diego to Tijuana |
+| Western seaboard | Alaska, Canada | Seattle to Anchorage via Vancouver |
+| Western seaboard | Mexico | San Diego to Tijuana |
 | Central north | Canada | Detroit to Toronto |
 | E-NE | Canada | Albany to Montreal, Buffalo to Toronto |
 | Central south | Mexico | San Antonio to Monterrey |
 
-Lines outside the six zones (Canada, Mexico, Central America, South America, and Alaska) stay on the map under one control of their own.
+Alaska is outside the six zones, but its line is part of a Western seaboard route: Anchorage to Seattle through Whitehorse, Prince George, and Vancouver. It shows with that zone.
+
+Other lines outside the six zones (Canada, Mexico, Central America, and South America) stay on the map under one control of their own.
 
 ## Data model
 
@@ -158,7 +161,6 @@ Mark each segment operating, under construction, planned, or proposed. Every sta
 ## Open
 
 - **Trunks:** which cities each backhaul runs through. The table is a first proposal.
-- **Alaska:** outside the six zones, as written here, because its only lines run through Canada. The other choice is Western seaboard, where its button is today.
 - **Layout:** which `/triui` direction to build.
 
 ## Out of scope
