@@ -9,6 +9,7 @@
     "check": "tsx scripts/check-network.ts",
     "lint": "eslint .",
     "update-metros": "tsx scripts/update-metros.ts",
+    "update-boundaries": "tsx scripts/update-boundaries.ts",
     "update-terrain": "tsx scripts/update-terrain.ts",
     "add-census-pop": "tsx scripts/update-county-population.ts"
   },

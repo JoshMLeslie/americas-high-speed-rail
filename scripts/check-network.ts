@@ -56,43 +56,39 @@ for (const [i, [idA, a]] of stops.entries()) {
 	}
 }
 
-// A stop inside another state's boundary is filed under the wrong one.
-/** Codes for the names the boundary files leave without one. */
-const MISSING_CODES: Record<string, string> = {
-	Coahuila: 'MX-COA',
-	DistritoFederal: 'MX-CMX',
-	México: 'MX-MEX',
-	Michoacán: 'MX-MIC',
-	NuevoLeón: 'MX-NLE',
-	Querétaro: 'MX-QUE',
-	Québec: 'CA-QC',
-	SanLuisPotosí: 'MX-SLP',
-	Veracruz: 'MX-VER',
-	Yucatán: 'MX-YUC',
+/** Cities with their own code that the boundaries show inside a region. */
+const CITY_REGIONS: Record<string, string> = {
+	'CO-DC': 'CO-CUN',
+	'PE-LMA': 'PE-LIM',
 };
-
-for (const [country, file] of [
-	['CA', 'canada'],
-	['MX', 'mexico'],
-	['US', 'usa'],
+// A stop inside another state's boundary is filed under the wrong one.
+for (const region of [
+	'canada',
+	'usa',
+	'mexico',
+	'central-america',
+	'south-america',
 ]) {
-	const path = `../public/data/${file}-state-bounds_1.json`;
+	const path = `../public/data/boundaries/${region}-state.json`;
 	const { features }: {
 		features: Feature<
 			Polygon | MultiPolygon,
-			{ NAME_1: string; ISO_1: string }
+			{ code: string; country: string }
 		>[];
 	} = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+	const countries = new Set(
+		features.map(({ properties }) => properties.country)
+	);
 
 	for (const [id, stop] of stops) {
-		if (countryOf(stop) !== country) continue;
+		if (!countries.has(countryOf(stop))) continue;
 		const at = coordOf(stop);
 		const home = features.find(({ geometry }) => contains(geometry, at));
 		// Coastal stops can fall just outside a simplified shoreline.
 		if (!home) continue;
-		const { NAME_1, ISO_1 } = home.properties;
-		const code = MISSING_CODES[NAME_1] ?? ISO_1;
-		if (code !== stop.subdivision) {
+		const { code } = home.properties;
+		const { subdivision } = stop;
+		if (![subdivision, CITY_REGIONS[subdivision]].includes(code)) {
 			failures.push(`wrong subdivision: ${id} is in ${code}`);
 		}
 	}

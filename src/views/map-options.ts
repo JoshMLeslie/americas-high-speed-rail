@@ -35,12 +35,12 @@ const initBaseLayers = (map: L.Map) => {
 	show();
 };
 
-/** data from https://gadm.org/download_country.html */
+/** Made by scripts/update-boundaries.ts. */
 const initBoundaries = (map: L.Map) => {
 	const detail = query<HTMLSelectElement>('#boundary-detail');
 	const loaded = new Map<string, Promise<L.GeoJSON>>();
-	const load = (country: string) => {
-		const file = `./data/${country}-state-bounds_${detail.value}.json`;
+	const load = (region: string) => {
+		const file = `./data/boundaries/${region}-${detail.value}.json`;
 		const layer =
 			loaded.get(file) ??
 			fetchJSON<GeoJsonObject>(file).then((data) =>

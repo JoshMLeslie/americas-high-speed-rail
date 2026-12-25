@@ -589,7 +589,8 @@ body[data-view='line'] #line-dock {
 }
 #boundaries .checks {
 	display: flex;
-	gap: 14px;
+	flex-wrap: wrap;
+	gap: 8px 14px;
 }
 .checks label {
 	display: flex;

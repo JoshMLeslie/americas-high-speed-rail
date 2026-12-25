@@ -54,5 +54,11 @@ for (const { properties } of counties.features) {
 	filled++;
 }
 
-writeFileSync(COUNTIES_FILE, JSON.stringify(counties, null, 2));
+// Four decimals is about ten meters, finer than the map can show.
+writeFileSync(
+	COUNTIES_FILE,
+	JSON.stringify(counties, (_, value) =>
+		typeof value === 'number' ? Math.round(value * 1e4) / 1e4 : value
+	)
+);
 console.log(`${filled} of ${counties.features.length} counties filled in`);

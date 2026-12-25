@@ -130,13 +130,20 @@
 							<label><input type="checkbox" value="canada" />Canada</label>
 							<label><input type="checkbox" value="usa" />USA</label>
 							<label><input type="checkbox" value="mexico" />Mexico</label>
+							<label
+								><input type="checkbox" value="central-america" />Central
+								America</label
+							>
+							<label
+								><input type="checkbox" value="south-america" />South
+								America</label
+							>
 						</div>
 						<div class="inline">
 							<label for="boundary-detail">Detail</label>
 							<select id="boundary-detail">
-								<option value="0">Country</option>
-								<option value="1" selected>State</option>
-								<option value="2">Town</option>
+								<option value="country">Country</option>
+								<option value="state" selected>State</option>
 							</select>
 						</div>
 						<p id="boundary-message" role="status"></p>
@@ -204,7 +211,7 @@
 				Populations are 2025 estimates from the US Census Bureau and Statistics
 				Canada, which draws metros more tightly, so Canadian lines may rank a
 				little low. Elevations, which decide what counts as mountain track, are from
-				the Mapzen terrain tiles.
+				the Mapzen terrain tiles. Boundaries are from Natural Earth.
 			</p>
 			<h3>What is real</h3>
 			<p>
