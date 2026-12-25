@@ -72,6 +72,7 @@ export const initListView = () => {
 	let ascending = false;
 	/** A join is listed under both zones, so only one of its rows opens. */
 	let openedIn: Section | null = null;
+	let lastSelected: string | null = null;
 
 	const createRow = (line: LineInfo, longest: number): Row => {
 		const via = el('span', { class: 'quiet' });
@@ -124,7 +125,7 @@ export const initListView = () => {
 			'button',
 			{
 				type: 'button',
-				'aria-expanded': 'true',
+				'aria-expanded': String(!key),
 				'aria-controls': listId,
 			},
 			el('span', { class: 'chevron', 'aria-hidden': 'true' }),
@@ -138,7 +139,8 @@ export const initListView = () => {
 		});
 		const section: Section = {
 			group,
-			open: true,
+			// Zones start closed. The list without zones is all there is, so open.
+			open: !key,
 			toggle,
 			onMap,
 			count,
@@ -204,8 +206,10 @@ export const initListView = () => {
 						holdsSelected(section) &&
 						(!section.group.key || groups.has(section.group.key))
 				) ?? null;
-			if (openedIn) openedIn.open = true;
 		}
+		// A line picked on the map may be in a zone that is closed.
+		if (openedIn && selected !== lastSelected) openedIn.open = true;
+		lastSelected = selected;
 
 		const found = new Set<string>();
 		for (const section of sections) {
@@ -329,6 +333,17 @@ export const initListView = () => {
 	refresh();
 	reveal();
 	onChange((now, before) => {
+		if (
+			now.city !== before.city ||
+			now.subdivision !== before.subdivision ||
+			now.status !== before.status
+		) {
+			// Matches should not hide in closed zones. Clearing closes them again.
+			for (const section of sections) {
+				section.open =
+					!section.group.key || isFiltered() || section === openedIn;
+			}
+		}
 		refresh();
 		if (now.selected !== before.selected || now.view !== before.view) reveal();
 	});
