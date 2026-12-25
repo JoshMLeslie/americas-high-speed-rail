@@ -157,7 +157,7 @@ Mark each segment operating, under construction, planned, or proposed. Every sta
 
 ### Alongside
 
-- **Map page (`hsr-ui`):** three views of the same map, with one switch: **Map** (full window), **List** (sortable lines beside the map), and **Line** (a to-scale strip of stops). They share the zones shown and the line selected, so switching loses nothing. List comes first, then Map, then Line. Desktop opens in List and phones in Map, and the page remembers the last view.
+- **Map page (`hsr-ui`):** done 2026-12-24. Three views of the same map, with one switch: **Map** (full window), **List** (sortable lines beside the map), and **Line** (a to-scale strip of stops). They share the zones shown and the line selected, so switching loses nothing. Desktop opens in List and phones in Map, and the page remembers the last view.
 - **Boundary files (`hsr-geo`):** 90 MB today.
 
 ## Out of scope

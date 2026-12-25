@@ -499,7 +499,7 @@ export const LINES: Line[] = [
 			'us-fl-palm-coast',
 			'us-fl-orlando',
 			'us-fl-palm-bay',
-			'us-fl-lucie',
+			'us-fl-port-st-lucie',
 			'us-fl-west-palm-beach',
 			'us-fl-fort-lauderdale',
 			'us-fl-miami',

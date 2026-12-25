@@ -11,6 +11,7 @@ import { ZONES, type ZoneId } from '../src/data/zones';
 import {
 	coordOf,
 	countryOf,
+	kmBetween,
 	segmentsOf,
 	stopOf,
 	zoneOf,
@@ -24,17 +25,6 @@ const SAME_NAME_KM = 25;
 const PARALLEL_RATIO = 1.1;
 
 const failures: string[] = [];
-
-/** @returns great-circle distance in km */
-const distance = (a: Coord, b: Coord): number => {
-	const rad = Math.PI / 180;
-	const h =
-		Math.sin(((b[0] - a[0]) * rad) / 2) ** 2 +
-		Math.cos(a[0] * rad) *
-			Math.cos(b[0] * rad) *
-			Math.sin(((b[1] - a[1]) * rad) / 2) ** 2;
-	return 2 * 6371 * Math.asin(Math.sqrt(h));
-};
 
 const stops = Object.entries<Stop>(STOPS);
 
@@ -50,7 +40,7 @@ for (const [id, { subdivision }] of stops) {
 
 for (const [i, [idA, a]] of stops.entries()) {
 	for (const [idB, b] of stops.slice(i + 1)) {
-		const km = distance(coordOf(a), coordOf(b));
+		const km = kmBetween(a, b);
 		const sameName = a.name === b.name && countryOf(a) === countryOf(b);
 		if (km < SAME_PLACE_KM || (sameName && km < SAME_NAME_KM)) {
 			failures.push(`same place twice: ${idA} and ${idB}`);
@@ -128,7 +118,7 @@ for (const line of LINES) {
 	if (line.stops.length < 2) failures.push(`line with one stop: ${line.id}`);
 	for (const [a, b] of segmentsOf(line)) {
 		if (a === b) failures.push(`stop follows itself: ${a} (${line.id})`);
-		const km = distance(coordOf(stopOf(a)), coordOf(stopOf(b)));
+		const km = kmBetween(stopOf(a), stopOf(b));
 		segments.set([a, b].sort().join(' '), { a, b, km });
 	}
 }

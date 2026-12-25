@@ -1,6 +1,5 @@
 import L from 'leaflet';
 import { fetchJSON } from '../util';
-import { drawMarker } from './draw';
 
 interface City {
 	city: string;
@@ -31,9 +30,10 @@ export default async function genMajorCityMarkers(
 	);
 	const clusterGroup = L.markerClusterGroup();
 	for (const city of cities) {
-		const marker = drawMarker(map, [city.lat, city.lon], city.city, {
+		const marker = L.circleMarker([city.lat, city.lon], {
+			radius: 5,
 			color: 'red',
-		});
+		}).bindTooltip(city.city);
 		marker.on('click', copyCityPosition(map, city));
 		clusterGroup.addLayer(marker);
 	}

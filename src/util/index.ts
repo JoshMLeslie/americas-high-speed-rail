@@ -1,22 +1,26 @@
-import type L from 'leaflet';
-
 /** The first match for a selector the page always has. */
-export const query = <T extends Element = HTMLElement>(selector: string): T => {
-	const found = document.querySelector<T>(selector);
+export const query = <T extends Element = HTMLElement>(
+	selector: string,
+	within: ParentNode = document
+): T => {
+	const found = within.querySelector<T>(selector);
 	if (!found) throw new ReferenceError(`nothing matches '${selector}'`);
 	return found;
 };
 
-export const getBoundsForBox = (box: {
-	getBounds(): L.LatLngBounds;
-}): L.LatLng[] => {
-	const bounds = box.getBounds();
-	return [
-		bounds.getNorthWest(),
-		bounds.getNorthEast(),
-		bounds.getSouthEast(),
-		bounds.getSouthWest(),
-	];
+/** Makes an element. Text children are never read as HTML. */
+export const el = <K extends keyof HTMLElementTagNameMap>(
+	tag: K,
+	attributes: Record<string, string | boolean> = {},
+	...children: (Node | string)[]
+): HTMLElementTagNameMap[K] => {
+	const element = document.createElement(tag);
+	for (const [name, value] of Object.entries(attributes)) {
+		if (value === true) element.setAttribute(name, '');
+		else if (value !== false) element.setAttribute(name, value);
+	}
+	element.append(...children);
+	return element;
 };
 
 export const fetchJSON = async <T>(url: string | URL): Promise<T> => {

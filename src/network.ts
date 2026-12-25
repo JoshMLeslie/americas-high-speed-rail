@@ -34,21 +34,20 @@ export const zonesOf = ({ stops }: Line): ZoneId[] => {
 	return ZONE_IDS.filter((zone) => ends.includes(zone));
 };
 
-/** Lines that show with a zone, or with none of them. */
-export const linesIn = (zone: ZoneId | null): Line[] =>
-	LINES.filter((line) =>
-		zone ? zonesOf(line).includes(zone) : !zonesOf(line).length
-	);
-
 /** Each pair of neighbouring stops on a line. */
 export const segmentsOf = ({ stops }: Line): [StopId, StopId][] =>
 	stops.slice(1).map((stop, i) => [stops[i], stop]);
 
-/** Lines that call anywhere in a state, province, or other subdivision. */
-export const linesThrough = (subdivision: string): Line[] =>
-	LINES.filter(({ stops }) =>
-		stops.some((id) => stopOf(id).subdivision === subdivision)
-	);
+/** Great-circle distance, on the same sphere Leaflet uses. */
+export const kmBetween = (a: Stop, b: Stop): number => {
+	const rad = Math.PI / 180;
+	const h =
+		Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+		Math.cos(a.lat * rad) *
+			Math.cos(b.lat * rad) *
+			Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+	return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
 
 /** The subdivisions of a country that have a line, in order. */
 export const subdivisionsWithLines = (country: string): string[] => {

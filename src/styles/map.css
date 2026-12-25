@@ -1,0 +1,805 @@
+@import 'leaflet/dist/leaflet.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+@import './leaflet-spinner.css';
+
+:root {
+	--ink: #222222;
+	--quiet: #555555;
+	--rule: #d3d3d3;
+	--edge: #808080;
+	--soft: #f5f5f5;
+	--local: #0000ff;
+	--interstate: #008000;
+	--country: #ffa500;
+	--control: 30px;
+	--head: 36px;
+	--gutter: 12px;
+}
+
+* {
+	box-sizing: border-box;
+}
+[hidden] {
+	display: none !important;
+}
+html,
+body {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+}
+body {
+	display: grid;
+	grid-template: auto minmax(0, 1fr) / 420px minmax(0, 1fr);
+	height: 100dvh;
+	color: var(--ink);
+	background: #ffffff;
+	font:
+		14px/1.35 system-ui,
+		-apple-system,
+		'Segoe UI',
+		sans-serif;
+	font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+ul,
+ol {
+	list-style: none;
+}
+h2 {
+	font-size: 14px;
+}
+a {
+	color: inherit;
+	text-underline-offset: 3px;
+}
+.quiet {
+	color: var(--quiet);
+	font-weight: 400;
+}
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Controls */
+button,
+input,
+select {
+	font: inherit;
+	color: inherit;
+}
+button,
+input[type='text'],
+select {
+	height: var(--control);
+	padding: 0 10px;
+	border: 1px solid var(--edge);
+	border-radius: 3px;
+	background: #ffffff;
+}
+button {
+	cursor: pointer;
+	white-space: nowrap;
+}
+button:hover {
+	background: var(--soft);
+}
+button[aria-pressed='true'],
+#options-button[aria-expanded='true'] {
+	border-color: var(--ink);
+	background: var(--ink);
+	color: #ffffff;
+}
+input[type='text'] {
+	width: 100%;
+	min-width: 0;
+}
+input[type='checkbox'] {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: var(--ink);
+}
+button.link {
+	border: 0;
+	padding: 0 8px;
+	background: none;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.inline {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.segmented {
+	display: flex;
+}
+.segmented button {
+	border-radius: 0;
+	margin-left: -1px;
+}
+.segmented button:first-child {
+	border-radius: 3px 0 0 3px;
+}
+.segmented button:last-child {
+	border-radius: 0 3px 3px 0;
+}
+
+/* Header */
+header {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	height: 46px;
+	padding: 0 var(--gutter);
+	border-bottom: 1px solid var(--edge);
+}
+h1 {
+	font-size: 16px;
+	white-space: nowrap;
+}
+header a {
+	margin-left: auto;
+}
+
+/* Which panels each view shows */
+#list-panel {
+	display: none;
+	flex-direction: column;
+	min-height: 0;
+	border-right: 1px solid var(--edge);
+}
+#map-side {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+#line-dock {
+	display: none;
+}
+body[data-view='list'] #list-panel {
+	display: flex;
+}
+body[data-view='list'] #map-side {
+	grid-column: 2;
+}
+body[data-view='list'] #zone-bar,
+body[data-view='list'] #line-card,
+body[data-view='line'] #line-card {
+	display: none;
+}
+body[data-view='line'] #line-dock {
+	display: block;
+}
+
+/* List */
+#filters {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 8px;
+	padding: 10px var(--gutter);
+	border-bottom: 1px solid var(--rule);
+}
+.with-clear {
+	position: relative;
+}
+.with-clear input {
+	padding-right: 56px;
+}
+.with-clear button {
+	position: absolute;
+	inset: 0 0 0 auto;
+}
+#list {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scroll-padding-top: calc(var(--control) + var(--head));
+}
+.columns {
+	display: grid;
+	grid-template-columns: 12px minmax(0, 1fr) 50px 54px;
+	column-gap: 8px;
+	padding: 0 var(--gutter);
+}
+.number {
+	text-align: right;
+}
+#sort {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: #ffffff;
+}
+#sort button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--quiet);
+	text-align: left;
+}
+#sort button.number {
+	text-align: right;
+}
+#sort button:first-child {
+	grid-column: 1 / 3;
+}
+#sort button:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+#sort button[aria-pressed='true'] {
+	color: var(--ink);
+	font-weight: 700;
+}
+#sort button[aria-pressed='true']::after {
+	content: ' \2193';
+}
+#sort button.ascending[aria-pressed='true']::after {
+	content: ' \2191';
+}
+.section-head {
+	position: sticky;
+	top: var(--control);
+	z-index: 2;
+	display: flex;
+	height: var(--head);
+	border-top: 1px solid var(--rule);
+	background: var(--soft);
+}
+.section-head h2 {
+	flex: 1;
+	min-width: 0;
+}
+.section-head button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	height: 100%;
+	padding: 0 var(--gutter);
+	border: 0;
+	background: none;
+	font-weight: 700;
+}
+.section-head label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 var(--gutter);
+	cursor: pointer;
+}
+.chevron {
+	flex: none;
+	width: 7px;
+	height: 7px;
+	margin: 0 3px 0 1px;
+	border: solid currentColor;
+	border-width: 2px 2px 0 0;
+	transform: rotate(45deg);
+}
+[aria-expanded='true'] > .chevron {
+	transform: rotate(135deg);
+}
+.off .name,
+.section-head.off {
+	color: var(--quiet);
+}
+.off .bar {
+	opacity: 0.25;
+}
+.row {
+	align-items: center;
+	row-gap: 5px;
+	width: 100%;
+	height: auto;
+	min-height: 38px;
+	padding-block: 6px 7px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	text-align: left;
+	white-space: normal;
+}
+.row:focus-visible,
+.section-head button:focus-visible {
+	outline-offset: -2px;
+}
+.tag {
+	margin-left: 8px;
+	padding: 1px 6px;
+	border-radius: 3px;
+	background: var(--ink);
+	color: #ffffff;
+	font-size: 12px;
+}
+.bar {
+	grid-column: 2 / -1;
+	display: flex;
+	height: 5px;
+	opacity: 0.6;
+}
+.bar span {
+	flex: none;
+	border-right: 1px solid #ffffff;
+}
+.bar .local {
+	background: var(--local);
+}
+.bar .interstate {
+	background: var(--interstate);
+}
+.bar .country {
+	background: var(--country);
+}
+.selected {
+	outline: 2px solid var(--ink);
+	outline-offset: -2px;
+}
+.selected .name {
+	font-weight: 700;
+}
+.selected .bar {
+	opacity: 1;
+}
+.details {
+	padding: 4px var(--gutter) 14px calc(var(--gutter) + 20px);
+}
+.empty {
+	display: grid;
+	justify-items: start;
+	gap: 10px;
+	padding: 20px var(--gutter);
+}
+.phone-only {
+	display: none;
+}
+
+/* A line's facts and stops */
+.facts {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 3px 12px;
+}
+.facts dt {
+	color: var(--quiet);
+}
+.facts dd {
+	text-align: right;
+}
+.stops {
+	margin-top: 10px;
+}
+.stops li {
+	position: relative;
+	min-height: 26px;
+	padding: 3px 142px 3px 20px;
+}
+.stops li::before {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	top: 8px;
+	left: 3px;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #333333;
+}
+.track {
+	position: absolute;
+	top: 12px;
+	left: 5px;
+	width: 0;
+	height: 100%;
+	border-left: 5px solid var(--local);
+}
+.track.interstate {
+	border-left-style: dotted;
+	border-color: var(--interstate);
+}
+.track.country {
+	border-left-style: dashed;
+	border-color: var(--country);
+}
+.leg {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: grid;
+	grid-template-columns: 74px 62px;
+	font-size: 13px;
+	text-align: right;
+	transform: translateY(50%);
+}
+.leg .quiet {
+	text-align: left;
+}
+
+/* Map */
+#zone-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px var(--gutter);
+	border-bottom: 1px solid var(--edge);
+}
+#zone-bar .clear {
+	margin-left: auto;
+}
+#measure-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px var(--gutter);
+	border-bottom: 1px solid var(--edge);
+}
+#measure-message {
+	margin-right: auto;
+	font-weight: 600;
+}
+#map-frame {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+#map {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	font: inherit;
+}
+#map.measuring,
+#map.measuring .leaflet-interactive {
+	cursor: crosshair;
+}
+.city-label {
+	position: absolute;
+	height: 16px;
+	font-size: 12px;
+	line-height: 16px;
+	white-space: nowrap;
+	text-shadow:
+		1px 0 #ffffff,
+		-1px 0 #ffffff,
+		0 1px #ffffff,
+		0 -1px #ffffff,
+		1px 1px #ffffff,
+		-1px -1px #ffffff,
+		1px -1px #ffffff,
+		-1px 1px #ffffff;
+}
+.city-label.chosen {
+	font-size: 13px;
+	font-weight: 700;
+}
+#options-button {
+	position: absolute;
+	z-index: 3;
+	top: 10px;
+	right: 10px;
+}
+#options,
+#line-card {
+	position: absolute;
+	z-index: 2;
+	right: 10px;
+	border: 1px solid var(--edge);
+	border-radius: 3px;
+	background: #ffffff;
+	overflow-y: auto;
+}
+#options {
+	z-index: 3;
+	top: 48px;
+	display: grid;
+	gap: 14px;
+	width: 300px;
+	max-height: calc(100% - 78px);
+	padding: var(--gutter);
+}
+.options-head {
+	display: none;
+}
+#options form,
+#boundaries {
+	display: grid;
+	gap: 6px;
+}
+#options form > label,
+#boundaries legend {
+	font-weight: 600;
+}
+#options p:empty,
+#place-results:empty {
+	display: none;
+}
+#place-results {
+	display: grid;
+	gap: 4px;
+}
+#place-results button {
+	width: 100%;
+	height: auto;
+	padding-block: 6px;
+	text-align: left;
+	white-space: normal;
+}
+#pin {
+	display: grid;
+	gap: 6px;
+}
+.checks {
+	display: grid;
+	gap: 8px;
+}
+#boundaries .checks {
+	display: flex;
+	gap: 14px;
+}
+.checks label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+}
+#line-card {
+	top: 48px;
+	width: 340px;
+	max-height: calc(100% - 78px);
+	padding: 0 var(--gutter) 16px;
+}
+.card-head {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-block: 8px;
+	background: #ffffff;
+}
+.card-head h2 {
+	font-size: 16px;
+}
+
+#legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 18px;
+	padding: 5px var(--gutter);
+	border-top: 1px solid var(--edge);
+	font-size: 13px;
+}
+#legend li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.sample {
+	width: 28px;
+	border-top: 4px solid var(--local);
+}
+.sample.backhaul {
+	border-top: 8px solid var(--quiet);
+}
+.sample.interstate {
+	border-top: 4px dotted var(--interstate);
+}
+.sample.country {
+	border-top: 4px dashed var(--country);
+}
+
+/* Line view */
+#line-dock {
+	border-top: 1px solid var(--edge);
+}
+#line-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 8px var(--gutter);
+	background: var(--soft);
+}
+#line-picker {
+	min-width: 0;
+	max-width: 340px;
+}
+#line-strip {
+	position: relative;
+	height: 136px;
+	margin-top: 8px;
+	overflow: hidden;
+}
+#line-strip > button {
+	position: absolute;
+	height: 18px;
+	padding: 0 2px;
+	border: 0;
+	background: none;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 18px;
+	transform: rotate(-35deg);
+	transform-origin: left bottom;
+}
+#line-strip > button:hover {
+	text-decoration: underline;
+}
+#line-strip .dot {
+	fill: #333333;
+	stroke: #ffffff;
+	stroke-width: 1.5;
+}
+#line-strip .km {
+	position: absolute;
+	top: 114px;
+	color: var(--quiet);
+	font-size: 13px;
+	text-align: center;
+}
+
+dialog {
+	width: min(460px, calc(100vw - 32px));
+	border: 1px solid var(--ink);
+	border-radius: 4px;
+	color: inherit;
+}
+dialog[open] {
+	display: grid;
+	gap: 10px;
+}
+dialog::backdrop {
+	background: rgb(0 0 0 / 40%);
+}
+dialog h2 {
+	font-size: 16px;
+}
+
+@media (max-width: 650px) {
+	:root {
+		--control: 44px;
+		--head: 44px;
+	}
+	body {
+		grid-template-columns: minmax(0, 1fr);
+		font-size: 15px;
+	}
+	header {
+		gap: 8px;
+		height: 53px;
+	}
+	h1 {
+		font-size: 14px;
+	}
+	header .segmented button {
+		padding: 0 9px;
+	}
+	#help-button {
+		padding: 0 2px;
+	}
+	input[type='text'],
+	select {
+		font-size: 16px;
+	}
+	input[type='checkbox'] {
+		width: 20px;
+		height: 20px;
+	}
+	body[data-view='list'] #map-side {
+		display: none;
+	}
+	#list-panel {
+		border-right: 0;
+	}
+	.phone-only {
+		display: block;
+		width: 100%;
+		margin-top: 14px;
+	}
+
+	#zone-bar {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+	#zone-bar .clear {
+		order: -1;
+		margin: 0;
+	}
+	#options {
+		inset: 0;
+		align-content: start;
+		width: auto;
+		max-height: none;
+		border: 0;
+		border-radius: 0;
+	}
+	.options-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.checks label {
+		min-height: 32px;
+	}
+	#line-card {
+		inset: auto 0 0;
+		width: auto;
+		max-height: 55%;
+		border-width: 1px 0 0;
+		border-radius: 0;
+	}
+	.leaflet-touch .leaflet-bar a,
+	.leaflet-container .leaflet-bar a {
+		width: 44px;
+		height: 44px;
+		line-height: 44px;
+	}
+	#legend {
+		gap: 2px 12px;
+		font-size: 12px;
+	}
+	.sample {
+		width: 18px;
+	}
+
+	#line-dock {
+		flex: none;
+		height: 50%;
+		overflow-y: auto;
+	}
+	#line-controls {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+	}
+	#line-picker {
+		order: -1;
+		flex-basis: 100%;
+		max-width: none;
+	}
+	#line-controls button {
+		flex: 1;
+	}
+	#line-strip.as-list {
+		height: auto;
+		padding: 0 var(--gutter) 16px;
+	}
+}
+
+@media (max-width: 385px) {
+	/* The tab still has the name, and the controls need the room. */
+	h1 {
+		display: none;
+	}
+}

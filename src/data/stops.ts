@@ -113,7 +113,7 @@ export const STOPS = {
 	'us-fl-jacksonville': { name: 'Jacksonville', lat: 30.3322, lng: -81.6557, subdivision: 'US-FL' },
 	'us-fl-lake-city': { name: 'Lake City', lat: 30.2517, lng: -82.6922, subdivision: 'US-FL' },
 	'us-fl-lakeland': { name: 'Lakeland', lat: 28.06, lng: -81.95, subdivision: 'US-FL' },
-	'us-fl-lucie': { name: 'Lucie', lat: 27.28, lng: -80.39, subdivision: 'US-FL' },
+	'us-fl-port-st-lucie': { name: 'Port St. Lucie', lat: 27.28, lng: -80.39, subdivision: 'US-FL' },
 	'us-fl-miami': { name: 'Miami', lat: 25.78, lng: -80.21, subdivision: 'US-FL' },
 	'us-fl-orlando': { name: 'Orlando', lat: 28.41, lng: -81.25, subdivision: 'US-FL' },
 	'us-fl-palm-bay': { name: 'Palm Bay', lat: 27.96, lng: -80.66, subdivision: 'US-FL' },
